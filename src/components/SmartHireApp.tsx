@@ -1231,9 +1231,29 @@ export default function SmartHireApp() {
                         <div className="flex justify-between"><span className="text-slate-400">Business Activity</span><span className="font-medium">{r.business}</span></div>
                         <div className="flex justify-between"><span className="text-slate-400">Registration No.</span><span className="font-medium">{r.reg}</span></div>
                       </div>
-                      <div className="grid grid-cols-2 gap-2 pt-2">
-                        <div className="bg-slate-100 rounded-lg h-16 flex items-center justify-center text-[10px] text-slate-400">CIN Recto</div>
-                        <div className="bg-slate-100 rounded-lg h-16 flex items-center justify-center text-[10px] text-slate-400">CIN Verso</div>
+                      <div className="pt-2">
+                        <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide mb-2 flex items-center gap-1"><Shield size={11} />Admin-only: CIN Photos</p>
+                        <div className="grid grid-cols-2 gap-2">
+                          {r.cinRecto ? (
+                            <a href={r.cinRecto} target="_blank" rel="noreferrer" className="block">
+                              <img src={r.cinRecto} alt="CIN Recto" className="w-full h-24 object-cover rounded-lg border border-slate-200" />
+                              <p className="text-[10px] text-slate-400 mt-1 text-center">CIN Recto</p>
+                            </a>
+                          ) : (
+                            <div className="bg-slate-100 rounded-lg h-24 flex items-center justify-center text-[10px] text-slate-400">CIN Recto (sample)</div>
+                          )}
+                          {r.cinVerso ? (
+                            <a href={r.cinVerso} target="_blank" rel="noreferrer" className="block">
+                              <img src={r.cinVerso} alt="CIN Verso" className="w-full h-24 object-cover rounded-lg border border-slate-200" />
+                              <p className="text-[10px] text-slate-400 mt-1 text-center">CIN Verso</p>
+                            </a>
+                          ) : (
+                            <div className="bg-slate-100 rounded-lg h-24 flex items-center justify-center text-[10px] text-slate-400">CIN Verso (sample)</div>
+                          )}
+                        </div>
+                        {r.bizDoc && (
+                          <a href={r.bizDoc} target="_blank" rel="noreferrer" className="text-[11px] text-blue-600 underline mt-2 inline-block">View business document</a>
+                        )}
                       </div>
                     </div>
                     <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-3">

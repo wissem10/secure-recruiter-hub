@@ -1486,6 +1486,106 @@ export default function SmartHireApp() {
           )}
         </main>
       </div>
+
+      {createJobOpen && (
+        <div className="fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setCreateJobOpen(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="font-bold text-slate-900">Create Job Posting</h3>
+                <p className="text-xs text-slate-400 mt-0.5">The AI will use the requirements below to score each CV.</p>
+              </div>
+              <button onClick={() => setCreateJobOpen(false)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs font-medium text-slate-500 block mb-1">Job Title</label>
+                <input
+                  autoFocus
+                  value={newJob.title}
+                  onChange={(e) => setNewJob((n) => ({ ...n, title: e.target.value }))}
+                  placeholder="e.g. Senior Backend Engineer"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-500 block mb-1">Department</label>
+                <select
+                  value={newJob.dept}
+                  onChange={(e) => setNewJob((n) => ({ ...n, dept: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 bg-white"
+                >
+                  {["Engineering", "Data Science", "Product", "Design", "Operations", "People", "Marketing"].map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-500 block mb-1">Requirements the AI must detect on the CV</label>
+                <textarea
+                  value={newJob.requirements}
+                  onChange={(e) => setNewJob((n) => ({ ...n, requirements: e.target.value }))}
+                  placeholder="e.g. Python, AWS, Docker, Kubernetes, 3+ years experience, Bachelor's degree"
+                  rows={4}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 resize-none"
+                />
+                <p className="text-[11px] text-slate-400 mt-1">Separate each requirement with a comma. Each one becomes part of the AI match score.</p>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button onClick={() => setCreateJobOpen(false)} className="text-sm font-medium text-slate-600 px-4 py-2.5 rounded-xl hover:bg-slate-50">Cancel</button>
+                <button onClick={submitNewJob} className="bg-blue-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl">Post Job</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {applicantsModalJobId !== null && (() => {
+        const job = jobsState.find((j) => j.id === applicantsModalJobId);
+        if (!job) return null;
+        const list = job.id === 1
+          ? rankedCandidates.filter((c) => c.status !== "Rejected").map((c) => ({ id: c.id, name: c.name, email: c.email, match: c.overall, status: c.status }))
+          : applicantsFor(job);
+        return (
+          <div className="fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setApplicantsModalJobId(null)}>
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center justify-between p-5 border-b border-slate-100">
+                <div>
+                  <h3 className="font-bold text-slate-900">Applicants · {job.title}</h3>
+                  <p className="text-xs text-slate-400 mt-0.5">{list.length} candidates · ranked by AI match score</p>
+                </div>
+                <button onClick={() => setApplicantsModalJobId(null)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
+              </div>
+              <div className="overflow-y-auto p-5 space-y-2">
+                {list.map((a, i) => (
+                  <div key={a.id} className="flex items-center gap-3 border border-slate-100 rounded-xl p-3">
+                    <span className="text-xs font-semibold text-slate-400 w-5">{i + 1}</span>
+                    <div className="w-9 h-9 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold flex items-center justify-center">{initials(a.name)}</div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-slate-800 truncate">{a.name}</p>
+                      <p className="text-[11px] text-slate-400 truncate">{a.email}</p>
+                    </div>
+                    <StatusPill status={a.status} />
+                    <span className="text-sm font-semibold text-blue-600 w-14 text-right">{a.match}%</span>
+                  </div>
+                ))}
+                {list.length === 0 && (
+                  <p className="text-sm text-slate-400 text-center py-8">No applicants yet for this job.</p>
+                )}
+              </div>
+              <div className="flex justify-between items-center p-4 border-t border-slate-100">
+                <button
+                  onClick={() => { setSelectedJobId(job.id); setApplicantsModalJobId(null); setView("rec-candidates"); }}
+                  className="text-xs text-blue-600 font-medium hover:underline"
+                >
+                  Open in Candidates view →
+                </button>
+                <button onClick={() => setApplicantsModalJobId(null)} className="text-sm font-medium text-slate-600 px-4 py-2 rounded-xl hover:bg-slate-50">Close</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

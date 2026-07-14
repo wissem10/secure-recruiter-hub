@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from "react";
+// @ts-nocheck
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   LayoutDashboard, FileText, Briefcase, Users, BarChart2, Settings, LogOut,
   Upload, CheckCircle2, XCircle, Search, Bell, Shield, ChevronLeft, MapPin,

@@ -850,12 +850,7 @@ export default function SmartHireApp() {
               <div className="flex items-center justify-between">
                 <h2 className="font-bold text-slate-900">Job Postings</h2>
                 <button
-                  onClick={() => {
-                    const jp = pick(JOB_POOL);
-                    const newId = Math.max(...jobsState.map((j) => j.id)) + 1;
-                    setJobsState((js) => [{ id: newId, title: jp.title, dept: jp.dept, applicants: randInt(30, 260), status: "Active", created: "Today" }, ...js]);
-                    showToast(`${jp.title} job posted`);
-                  }}
+                  onClick={() => setCreateJobOpen(true)}
                   className="flex items-center gap-1.5 bg-blue-600 text-white text-xs font-medium px-3.5 py-2 rounded-xl"
                 >
                   <Plus size={14} />Create Job
@@ -878,15 +873,32 @@ export default function SmartHireApp() {
                       <tr key={j.id} className="hover:bg-slate-50/60">
                         <td className="px-5 py-3 font-medium text-slate-800">{j.title}</td>
                         <td className="px-5 py-3 text-slate-500">{j.dept}</td>
-                        <td className="px-5 py-3 text-slate-500">{j.applicants}</td>
+                        <td className="px-5 py-3">
+                          <button
+                            onClick={() => setApplicantsModalJobId(j.id)}
+                            className="text-blue-600 font-semibold hover:underline"
+                          >
+                            {j.applicants}
+                          </button>
+                        </td>
                         <td className="px-5 py-3"><StatusPill status={j.status} /></td>
                         <td className="px-5 py-3 text-slate-400">{j.created}</td>
                         <td className="px-5 py-3">
-                          {j.status !== "Closed" && (
-                            <button onClick={() => toggleJobStatus(j.id)} className="text-xs text-blue-600 font-medium flex items-center gap-1">
-                              {j.status === "Active" ? <><PauseCircle size={13} />Pause</> : <><PlayCircle size={13} />Activate</>}
-                            </button>
-                          )}
+                          <div className="flex items-center gap-3">
+                            {j.status !== "Closed" && (
+                              <button onClick={() => toggleJobStatus(j.id)} className="text-xs text-blue-600 font-medium flex items-center gap-1">
+                                {j.status === "Active" ? <><PauseCircle size={13} />Pause</> : <><PlayCircle size={13} />Activate</>}
+                              </button>
+                            )}
+                            {j.status !== "Closed" && (
+                              <button
+                                onClick={() => closeJob(j.id)}
+                                className="text-xs text-red-600 font-medium flex items-center gap-1 hover:underline"
+                              >
+                                <XCircle size={13} />Close
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}

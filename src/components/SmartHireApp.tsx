@@ -1,0 +1,1363 @@
+// @ts-nocheck
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import {
+  LayoutDashboard, FileText, Briefcase, Users, BarChart2, Settings, LogOut,
+  Upload, CheckCircle2, XCircle, Search, Bell, Shield, ChevronLeft, MapPin,
+  SlidersHorizontal, Building2, Mail, Phone, Linkedin, TrendingUp,
+  AlertTriangle, Plus, BadgeCheck, ClipboardList, UserCog,
+  Flag, Cog, ArrowRight, Clock, FileCheck2, Download, MoreHorizontal,
+  MessageSquare, Star, Ban, PlayCircle, PauseCircle, X
+} from "lucide-react";
+import {
+  PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis,
+  Tooltip, LineChart, Line, CartesianGrid
+} from "recharts";
+
+/* ---------------------------------- DATA ---------------------------------- */
+
+const CANDIDATES_INIT = [
+  {
+    id: 1, name: "Amina Ben Ali", role: "Senior Cloud Engineer", location: "Tunis, Tunisia",
+    email: "amina.benali@email.com", phone: "+216 98 765 432", linkedin: "linkedin.com/in/aminabenali",
+    experience: 5.2, relevant: 4.7, management: 1.3, growth: 88,
+    scores: { skills: 94, experience: 85, education: 90, certifications: 88, languages: 92 },
+    skillGap: [
+      { skill: "Python", status: "match" }, { skill: "Docker", status: "match" },
+      { skill: "AWS", status: "missing" }, { skill: "Kubernetes", status: "missing" },
+      { skill: "Terraform", status: "partial" }, { skill: "CI/CD", status: "match" },
+      { skill: "Linux", status: "match" },
+    ],
+    explanation: [
+      "Skills matched 94% — excellent match on 15 of 16 required skills",
+      "Experience exceeds requirement by 3 years",
+      "Master's degree in Computer Engineering",
+      "AWS Certified Solutions Architect – Associate",
+      "Fluent in English and French",
+    ],
+    status: "Shortlisted",
+  },
+  {
+    id: 2, name: "David Koffi", role: "Senior Cloud Engineer", location: "Abidjan, Côte d'Ivoire",
+    email: "david.koffi@email.com", phone: "+225 07 12 34 56", linkedin: "linkedin.com/in/davidkoffi",
+    experience: 4.1, relevant: 3.6, management: 0.5, growth: 74,
+    scores: { skills: 88, experience: 79, education: 82, certifications: 70, languages: 85 },
+    skillGap: [
+      { skill: "Python", status: "match" }, { skill: "Docker", status: "match" },
+      { skill: "AWS", status: "match" }, { skill: "Kubernetes", status: "partial" },
+      { skill: "Terraform", status: "missing" }, { skill: "CI/CD", status: "match" },
+      { skill: "Linux", status: "match" },
+    ],
+    explanation: [
+      "Skills matched 88% — 14 of 16 required skills",
+      "Experience meets requirement",
+      "Bachelor's degree in Computer Science",
+      "Docker Certified Associate",
+      "Fluent in English, working French",
+    ],
+    status: "Shortlisted",
+  },
+  {
+    id: 3, name: "Sara Trabelsi", role: "Senior Cloud Engineer", location: "Sfax, Tunisia",
+    email: "sara.trabelsi@email.com", phone: "+216 55 234 111", linkedin: "linkedin.com/in/saratrabelsi",
+    experience: 3.4, relevant: 2.9, management: 0.2, growth: 61,
+    scores: { skills: 76, experience: 64, education: 80, certifications: 55, languages: 88 },
+    skillGap: [
+      { skill: "Python", status: "match" }, { skill: "Docker", status: "partial" },
+      { skill: "AWS", status: "missing" }, { skill: "Kubernetes", status: "missing" },
+      { skill: "Terraform", status: "missing" }, { skill: "CI/CD", status: "match" },
+      { skill: "Linux", status: "match" },
+    ],
+    explanation: [
+      "Skills matched 76% — 11 of 16 required skills",
+      "Experience slightly below requirement",
+      "Bachelor's degree in Computer Science",
+      "No cloud certification on file",
+      "Fluent in English and French",
+    ],
+    status: "Review",
+  },
+  {
+    id: 4, name: "Youssef Ahmed", role: "Senior Cloud Engineer", location: "Tunis, Tunisia",
+    email: "youssef.ahmed@email.com", phone: "+216 98 765 432", linkedin: "linkedin.com/in/youssefahmed",
+    experience: 4.2, relevant: 3.1, management: 0.6, growth: 69,
+    scores: { skills: 72, experience: 70, education: 75, certifications: 60, languages: 80 },
+    skillGap: [
+      { skill: "Python", status: "match" }, { skill: "Docker", status: "match" },
+      { skill: "AWS", status: "missing" }, { skill: "Kubernetes", status: "missing" },
+      { skill: "Terraform", status: "missing" }, { skill: "CI/CD", status: "partial" },
+      { skill: "Linux", status: "match" },
+    ],
+    explanation: [
+      "Skills matched 72% — 10 of 16 required skills",
+      "Flagged: 2022 employment date overlap, needs review",
+      "Bachelor's degree in Computer Science",
+      "No cloud certification on file",
+      "Fluent in English, basic French",
+    ],
+    status: "New",
+  },
+];
+
+const JOBS_INIT = [
+  { id: 1, title: "Senior Cloud Engineer", dept: "Engineering", applicants: 342, status: "Active", created: "May 10, 2026" },
+  { id: 2, title: "Data Scientist", dept: "Data Science", applicants: 287, status: "Active", created: "May 05, 2026" },
+  { id: 3, title: "Frontend Developer", dept: "Engineering", applicants: 418, status: "Active", created: "Apr 28, 2026" },
+  { id: 4, title: "Product Manager", dept: "Product", applicants: 163, status: "Active", created: "Apr 28, 2026" },
+  { id: 5, title: "DevOps Engineer", dept: "Engineering", applicants: 256, status: "Paused", created: "Apr 20, 2026" },
+  { id: 6, title: "UI/UX Designer", dept: "Design", applicants: 74, status: "Closed", created: "Apr 10, 2026" },
+  { id: 7, title: "Machine Learning Engineer", dept: "Engineering", applicants: 198, status: "Active", created: "Jun 02, 2026" },
+  { id: 8, title: "Mobile Developer (iOS)", dept: "Engineering", applicants: 112, status: "Active", created: "Jun 08, 2026" },
+];
+
+
+const JOB_POOL = [
+  { title: "Machine Learning Engineer", dept: "Engineering" },
+  { title: "QA Automation Engineer", dept: "Engineering" },
+  { title: "Product Designer", dept: "Design" },
+  { title: "Technical Recruiter", dept: "People" },
+  { title: "Site Reliability Engineer", dept: "Engineering" },
+  { title: "Mobile Developer (iOS)", dept: "Engineering" },
+  { title: "Data Analyst", dept: "Data Science" },
+  { title: "Customer Success Manager", dept: "Operations" },
+];
+
+const CV_LIST_INIT = [
+  { id: 1, name: "Youssef_Ahmed_Resume.pdf", date: "May 10, 2026", size: "2.4 MB", primary: true },
+  { id: 2, name: "Youssef_Ahmed_Resume_v2.pdf", date: "Apr 29, 2026", size: "2.1 MB", primary: false },
+  { id: 3, name: "Youssef_Ahmed_Resume.docx", date: "Apr 15, 2026", size: "1.8 MB", primary: false },
+];
+
+const CV_DETAILS_INIT = {
+  1: { quality: 92, name: "Youssef Ahmed", email: "youssef.ahmed@email.com", phone: "+216 98 765 432", experience: "4.2 years", education: "Bachelor of Computer Science", skills: "Python, JavaScript, React, Node.js, SQL" },
+  2: { quality: 87, name: "Youssef Ahmed", email: "youssef.ahmed@email.com", phone: "+216 98 765 432", experience: "3.9 years", education: "Bachelor of Computer Science", skills: "Python, React, Node.js, MongoDB" },
+  3: { quality: 74, name: "Youssef Ahmed", email: "youssef.ahmed@email.com", phone: "+216 98 765 432", experience: "3.5 years", education: "Bachelor of Computer Science", skills: "JavaScript, React, HTML/CSS" },
+};
+
+const SKILL_POOL = ["Python", "JavaScript", "React", "Node.js", "SQL", "Docker", "AWS", "TypeScript", "MongoDB", "GraphQL", "Kubernetes", "Redis"];
+
+const RECS_INIT = [
+  { id: 1, title: "Senior Cloud Engineer", company: "Tech Solutions Inc.", match: 91.8, loc: "Tunis, Tunisia", missing: ["AWS", "Kubernetes"], applied: false },
+  { id: 2, title: "Backend Engineer", company: "InnovaTech", match: 84.2, loc: "Remote", missing: ["Terraform"], applied: false },
+  { id: 3, title: "Platform Engineer", company: "NextGen Systems", match: 77.5, loc: "Sfax, Tunisia", missing: ["Kubernetes", "Terraform"], applied: false },
+];
+
+const APPLICATIONS_INIT = [
+  { id: 1, company: "Tech Solutions Inc.", role: "Frontend Developer", status: "Interview" },
+  { id: 2, company: "InnovaTech", role: "Backend Engineer", status: "Applied" },
+  { id: 3, company: "NextGen Systems", role: "Full Stack Developer", status: "Applied" },
+  { id: 4, company: "Cisco", role: "Network Engineer", status: "Applied" },
+];
+
+const VERIFICATION_REQUESTS_INIT = [
+  {
+    id: 1, name: "Sarah Ben Ali", cin: "12345678", company: "Tech Solutions Inc.",
+    business: "Software Development & IT Services", reg: "9876543", submitted: "May 10, 2026", status: "pending",
+  },
+  {
+    id: 2, name: "Marc Dupont", cin: "88221199", company: "GreenField Agro",
+    business: "Agriculture & Export", reg: "4432109", submitted: "May 12, 2026", status: "pending",
+  },
+];
+
+const USERS_INIT = [
+  { name: "Youssef Ahmed", role: "Candidate", accountStatus: "Active" },
+  { name: "Sarah Ben Ali", role: "Recruiter", accountStatus: "Active" },
+  { name: "Amina Ben Ali", role: "Candidate", accountStatus: "Active" },
+  { name: "David Koffi", role: "Candidate", accountStatus: "Active" },
+];
+
+const NOTIFICATIONS = [
+  { icon: ClipboardList, text: "New application received for Senior Cloud Engineer", time: "5 min ago" },
+  { icon: Clock, text: "Interview reminder: Amina Ben Ali at 2:00 PM", time: "1 hour ago" },
+  { icon: BadgeCheck, text: "Your resume improvement suggestions are ready", time: "3 hours ago" },
+  { icon: Shield, text: "A new verification request needs review", time: "Yesterday" },
+];
+
+const APPLICANT_SOURCE = [
+  { name: "LinkedIn", value: 42 }, { name: "Company Website", value: 28 },
+  { name: "Referral", value: 10 }, { name: "Indeed", value: 12 }, { name: "Other", value: 8 },
+];
+const SOURCE_COLORS = ["#2563eb", "#0f172a", "#60a5fa", "#94a3b8", "#cbd5e1"];
+
+const TOP_SKILLS = [
+  { skill: "Python", pct: 68 }, { skill: "AWS", pct: 61 }, { skill: "JavaScript", pct: 54 },
+  { skill: "Docker", pct: 48 }, { skill: "SQL", pct: 42 },
+];
+
+const TREND = [
+  { m: "Jan", applicants: 420 }, { m: "Feb", applicants: 510 }, { m: "Mar", applicants: 480 },
+  { m: "Apr", applicants: 610 }, { m: "May", applicants: 700 }, { m: "Jun", applicants: 660 },
+];
+
+/* --------------------------------- HELPERS --------------------------------- */
+
+function initials(name) {
+  return name.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase();
+}
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+function ScoreRing({ value, size = 64, stroke = 7, color = "#2563eb" }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const offset = c - (value / 100) * c;
+  return (
+    <svg width={size} height={size} className="shrink-0">
+      <circle cx={size / 2} cy={size / 2} r={r} stroke="#e2e8f0" strokeWidth={stroke} fill="none" />
+      <circle
+        cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none"
+        strokeDasharray={c} strokeDashoffset={offset} strokeLinecap="round"
+        transform={`rotate(-90 ${size / 2} ${size / 2})`}
+      />
+      <text x="50%" y="50%" textAnchor="middle" dy="0.35em" fontSize={size * 0.24} fontWeight="700" fill="#0f172a">
+        {value}%
+      </text>
+    </svg>
+  );
+}
+
+function Bar1({ value, color = "bg-blue-600" }) {
+  return (
+    <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+      <div className={`h-full ${color} rounded-full transition-all`} style={{ width: `${value}%` }} />
+    </div>
+  );
+}
+
+function StatusPill({ status }) {
+  const map = {
+    Active: "bg-emerald-50 text-emerald-700", Paused: "bg-amber-50 text-amber-700",
+    Closed: "bg-slate-100 text-slate-500", Interview: "bg-blue-50 text-blue-700",
+    Applied: "bg-slate-100 text-slate-600", Shortlisted: "bg-emerald-50 text-emerald-700",
+    Review: "bg-amber-50 text-amber-700", New: "bg-blue-50 text-blue-700",
+    Withdrawn: "bg-slate-100 text-slate-400", Rejected: "bg-red-50 text-red-600",
+    Approved: "bg-emerald-50 text-emerald-700", Suspended: "bg-red-50 text-red-600",
+  };
+  return (
+    <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${map[status] || "bg-slate-100 text-slate-600"}`}>
+      {status}
+    </span>
+  );
+}
+
+function StatCard({ label, value, sub, icon: Icon }) {
+  return (
+    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 flex items-start justify-between">
+      <div>
+        <p className="text-xs font-medium text-slate-400 mb-1">{label}</p>
+        <p className="text-2xl font-bold text-slate-900">{value}</p>
+        {sub && <p className="text-xs text-emerald-600 mt-1 font-medium">{sub}</p>}
+      </div>
+      {Icon && (
+        <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
+          <Icon size={18} className="text-blue-600" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function VerifiedBadge({ size = 14 }) {
+  return <BadgeCheck size={size} className="text-blue-600 fill-blue-100 inline-block" />;
+}
+
+/* --------------------------------- NAV CONFIG --------------------------------- */
+
+const CANDIDATE_NAV = [
+  { id: "cand-dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "cand-cvs", label: "My CVs", icon: FileText },
+  { id: "cand-applications", label: "My Applications", icon: ClipboardList },
+  { id: "settings", label: "Settings", icon: Settings },
+];
+
+const RECRUITER_NAV = [
+  { id: "rec-dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "rec-jobs", label: "Job Postings", icon: Briefcase },
+  { id: "rec-candidates", label: "Candidates", icon: Users },
+  { id: "rec-ranking", label: "Ranking Simulation", icon: SlidersHorizontal },
+  { id: "rec-analytics", label: "Analytics", icon: BarChart2 },
+  { id: "rec-verify", label: "Get Verified", icon: Shield },
+  { id: "rec-company", label: "Company Profile", icon: Building2 },
+  { id: "settings", label: "Settings", icon: Settings },
+];
+
+const ADMIN_NAV = [
+  { id: "admin-dashboard", label: "Verifications", icon: Shield },
+  { id: "admin-users", label: "Users", icon: UserCog },
+  { id: "admin-jobs", label: "Reported Jobs", icon: Flag },
+  { id: "settings", label: "Settings", icon: Cog },
+];
+
+/* ---------------------------------- APP ---------------------------------- */
+
+export default function SmartHireApp() {
+  const [role, setRole] = useState(null);
+  const [view, setView] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const [candidatesState, setCandidatesState] = useState(CANDIDATES_INIT);
+  const [jobsState, setJobsState] = useState(JOBS_INIT);
+  const [recsState, setRecsState] = useState(RECS_INIT);
+  const [applicationsState, setApplicationsState] = useState(APPLICATIONS_INIT);
+  const [cvsState, setCvsState] = useState(CV_LIST_INIT);
+  const [cvDetails, setCvDetails] = useState(CV_DETAILS_INIT);
+  const [selectedCvId, setSelectedCvId] = useState(1);
+  const [uploading, setUploading] = useState(false);
+
+  const [selectedCandidateId, setSelectedCandidateId] = useState(1);
+  const [candidateMenuOpen, setCandidateMenuOpen] = useState(false);
+  const [weights, setWeights] = useState({ skills: 35, experience: 30, education: 20, certifications: 10, languages: 5 });
+
+  const [requests, setRequests] = useState(VERIFICATION_REQUESTS_INIT);
+  const [selectedRequestId, setSelectedRequestId] = useState(null);
+  const [recruiterVerified, setRecruiterVerified] = useState(false);
+  const [usersState, setUsersState] = useState(USERS_INIT);
+
+  const [verifForm, setVerifForm] = useState({ name: "", cin: "", company: "", business: "", reg: "" });
+  const [uploadedDocs, setUploadedDocs] = useState({ recto: "", verso: "", biz: "" });
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.readAsDataURL(file);
+    });
+  }
+  const [verifSubmitted, setVerifSubmitted] = useState(false);
+
+  function showToast(msg) { setToast(msg); }
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 2600);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  useEffect(() => {
+    if (!uploading) return;
+    const t = setTimeout(() => {
+      const newId = Math.max(...cvsState.map((c) => c.id)) + 1;
+      const skills = [...SKILL_POOL].sort(() => 0.5 - Math.random()).slice(0, 5).join(", ");
+      const quality = randInt(78, 96);
+      setCvsState((cvs) => [{ id: newId, name: `Youssef_Ahmed_Resume_v${newId}.pdf`, date: "Today", size: `${(Math.random() * 1.5 + 1).toFixed(1)} MB`, primary: false }, ...cvs]);
+      setCvDetails((d) => ({ ...d, [newId]: { quality, name: "Youssef Ahmed", email: "youssef.ahmed@email.com", phone: "+216 98 765 432", experience: `${(Math.random() * 2 + 3).toFixed(1)} years`, education: "Bachelor of Computer Science", skills } }));
+      setSelectedCvId(newId);
+      setUploading(false);
+      showToast("CV uploaded and parsed successfully");
+    }, 1300);
+    return () => clearTimeout(t);
+  }, [uploading]); // eslint-disable-line
+
+  const nav = role === "candidate" ? CANDIDATE_NAV : role === "recruiter" ? RECRUITER_NAV : ADMIN_NAV;
+
+  function login(r) {
+    setRole(r);
+    setView(r === "candidate" ? "cand-dashboard" : r === "recruiter" ? "rec-dashboard" : "admin-dashboard");
+  }
+  function logout() {
+    setRole(null);
+    setView(null);
+    setSearchTerm("");
+  }
+
+  const rankedCandidates = useMemo(() => {
+    const totalW = weights.skills + weights.experience + weights.education + weights.certifications + weights.languages || 1;
+    return candidatesState.map((c) => {
+      const overall =
+        (c.scores.skills * weights.skills +
+          c.scores.experience * weights.experience +
+          c.scores.education * weights.education +
+          c.scores.certifications * weights.certifications +
+          c.scores.languages * weights.languages) /
+        totalW;
+      return { ...c, overall: Math.round(overall * 10) / 10 };
+    }).sort((a, b) => b.overall - a.overall);
+  }, [weights, candidatesState]);
+
+  const filteredCandidates = useMemo(
+    () => rankedCandidates.filter((c) => c.name.toLowerCase().includes(searchTerm.toLowerCase())),
+    [rankedCandidates, searchTerm]
+  );
+  const filteredJobs = useMemo(
+    () => jobsState.filter((j) => j.title.toLowerCase().includes(searchTerm.toLowerCase())),
+    [jobsState, searchTerm]
+  );
+
+  const selectedCandidate = rankedCandidates.find((c) => c.id === selectedCandidateId) || rankedCandidates[0];
+  const activeCvDetails = cvDetails[selectedCvId] || Object.values(cvDetails)[0];
+
+  function setCandidateStatus(id, status) {
+    setCandidatesState((cs) => cs.map((c) => (c.id === id ? { ...c, status } : c)));
+  }
+
+  function toggleJobStatus(id) {
+    setJobsState((js) => js.map((j) => {
+      if (j.id !== id) return j;
+      const next = j.status === "Active" ? "Paused" : j.status === "Paused" ? "Active" : "Active";
+      return { ...j, status: next };
+    }));
+  }
+
+  function toggleUserStatus(name) {
+    setUsersState((us) => us.map((u) => u.name === name ? { ...u, accountStatus: u.accountStatus === "Active" ? "Suspended" : "Active" } : u));
+    showToast("Account status updated");
+  }
+
+  /* ------------------------------- LOGIN SCREEN ------------------------------- */
+
+  if (!role) {
+    return (
+      <div className="min-h-[700px] w-full bg-slate-50 flex items-center justify-center p-6 font-sans relative">
+        {toast && <Toast message={toast} onClose={() => setToast(null)} />}
+        <div className="w-full max-w-4xl bg-white rounded-3xl shadow-xl border border-slate-100 grid md:grid-cols-2 overflow-hidden">
+          <div className="hidden md:flex flex-col justify-center gap-6 bg-slate-900 text-white p-10 relative overflow-hidden">
+            <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-blue-600/20" />
+            <div className="absolute -left-10 -bottom-16 w-40 h-40 rounded-full bg-blue-500/10" />
+            <div className="flex items-center gap-2 relative z-10">
+              <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-bold">S</div>
+              <span className="font-semibold text-lg">SmartHire AI</span>
+            </div>
+            <h1 className="text-2xl font-bold leading-snug relative z-10">
+              Intelligent recruitment & candidate ranking, made explainable.
+            </h1>
+            <p className="text-slate-300 text-sm relative z-10">
+              Parse resumes, match candidates with transparent AI scoring, and verify
+              recruiters — all from one platform.
+            </p>
+            <div className="flex gap-4 text-xs text-slate-400 relative z-10">
+              <div><span className="text-white font-semibold text-lg block">2,140</span>Applicants</div>
+              <div><span className="text-white font-semibold text-lg block">91.8%</span>Best match</div>
+              <div><span className="text-white font-semibold text-lg block">18d</span>Avg. hire time</div>
+            </div>
+          </div>
+          <div className="p-10 flex flex-col justify-center">
+            <h2 className="text-xl font-bold text-slate-900 mb-1">Welcome back</h2>
+            <p className="text-sm text-slate-400 mb-6">Sign in to continue to SmartHire AI</p>
+            <label className="text-xs font-medium text-slate-500 mb-1 block">Email address</label>
+            <input placeholder="you@company.com" className="w-full mb-4 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500" />
+            <label className="text-xs font-medium text-slate-500 mb-1 block">Password</label>
+            <input type="password" placeholder="••••••••••" className="w-full mb-2 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500" />
+            <div className="flex justify-end mb-6">
+              <button onClick={() => showToast("Password reset link sent to your email")} className="text-xs text-blue-600 font-medium hover:underline">Forgot password?</button>
+            </div>
+            <p className="text-xs font-medium text-slate-500 mb-2">Continue as</p>
+            <div className="grid grid-cols-3 gap-2 mb-2">
+              <button onClick={() => login("candidate")} className="rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50 transition-colors py-2.5 text-xs font-semibold text-slate-700 flex flex-col items-center gap-1">
+                <Users size={16} className="text-blue-600" /> Candidate
+              </button>
+              <button onClick={() => login("recruiter")} className="rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50 transition-colors py-2.5 text-xs font-semibold text-slate-700 flex flex-col items-center gap-1">
+                <Briefcase size={16} className="text-blue-600" /> Recruiter
+              </button>
+              <button onClick={() => login("admin")} className="rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50 transition-colors py-2.5 text-xs font-semibold text-slate-700 flex flex-col items-center gap-1">
+                <Shield size={16} className="text-blue-600" /> Admin
+              </button>
+            </div>
+            <p className="text-xs text-slate-400 text-center mt-4">
+              Don't have an account?{" "}
+              <button onClick={() => showToast("Redirecting to sign up...")} className="text-blue-600 font-medium hover:underline">Sign up</button>
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* -------------------------------- LAYOUT SHELL -------------------------------- */
+
+  return (
+    <div className="min-h-[760px] w-full bg-slate-50 flex font-sans text-slate-800 relative">
+      {toast && <Toast message={toast} onClose={() => setToast(null)} />}
+      {/* Sidebar */}
+      <aside className="w-60 bg-slate-900 text-slate-300 flex flex-col shrink-0">
+        <div className="px-5 py-5 flex items-center gap-2 border-b border-slate-800">
+          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-white text-sm">S</div>
+          <span className="font-semibold text-white text-sm">SmartHire AI</span>
+        </div>
+        <nav className="flex-1 py-4 px-3 space-y-1">
+          {nav.map((item) => {
+            const Icon = item.icon;
+            const active = view === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => { setView(item.id); setSelectedRequestId(null); }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm transition-colors ${
+                  active ? "bg-blue-600 text-white font-medium" : "hover:bg-slate-800 text-slate-300"
+                }`}
+              >
+                <Icon size={16} />
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
+        <div className="p-3 border-t border-slate-800">
+          <button onClick={logout} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm hover:bg-slate-800 text-slate-300">
+            <LogOut size={16} /> Logout
+          </button>
+        </div>
+      </aside>
+
+      {/* Main */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Topbar */}
+        <header className="h-16 bg-white border-b border-slate-100 flex items-center justify-between px-6 shrink-0 relative">
+          <div className="flex items-center gap-2 text-slate-400 bg-slate-50 rounded-xl px-3 py-2 w-80">
+            <Search size={15} />
+            <input
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search candidates, jobs..."
+              className="bg-transparent outline-none text-sm w-full text-slate-700 placeholder:text-slate-400"
+            />
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="relative">
+              <button onClick={() => setNotifOpen((o) => !o)} className="relative text-slate-400 hover:text-slate-600">
+                <Bell size={18} />
+                <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-blue-600" />
+              </button>
+              {notifOpen && (
+                <div className="absolute right-0 top-9 w-80 bg-white border border-slate-100 rounded-2xl shadow-xl z-30 overflow-hidden">
+                  <div className="px-4 py-3 border-b border-slate-50 flex items-center justify-between">
+                    <p className="text-sm font-semibold text-slate-800">Notifications</p>
+                    <button onClick={() => setNotifOpen(false)}><X size={14} className="text-slate-400" /></button>
+                  </div>
+                  <div className="max-h-72 overflow-y-auto divide-y divide-slate-50">
+                    {NOTIFICATIONS.map((n, i) => {
+                      const Icon = n.icon;
+                      return (
+                        <div key={i} className="px-4 py-3 flex gap-2.5 hover:bg-slate-50/60">
+                          <Icon size={15} className="text-blue-600 mt-0.5 shrink-0" />
+                          <div>
+                            <p className="text-xs text-slate-700">{n.text}</p>
+                            <p className="text-[10px] text-slate-400 mt-0.5">{n.time}</p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-semibold">
+                {role === "candidate" ? "YA" : role === "recruiter" ? "SB" : "AD"}
+              </div>
+              <div className="text-xs">
+                <p className="font-semibold text-slate-800">{role === "candidate" ? "Youssef Ahmed" : role === "recruiter" ? "Sarah Ben Ali" : "Admin"}</p>
+                <p className="text-slate-400 capitalize">{role}</p>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-y-auto p-6">
+          {/* ---------------- CANDIDATE VIEWS ---------------- */}
+          {view === "cand-dashboard" && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-xl font-bold text-slate-900">Welcome back, Youssef!</h1>
+                <p className="text-sm text-slate-400">Keep your profile updated and apply to new opportunities.</p>
+              </div>
+              <div className="grid grid-cols-4 gap-4">
+                <StatCard label="Profile Completion" value="82%" icon={UserCog} />
+                <StatCard label="Applications" value={applicationsState.length} sub={`+${applicationsState.filter(a=>a.status==="Applied").length} pending`} icon={ClipboardList} />
+                <StatCard label="Interviews Scheduled" value={applicationsState.filter((a) => a.status === "Interview").length} icon={Clock} />
+                <StatCard label="Resume Quality" value={`${activeCvDetails?.quality || 92}%`} sub="Well-structured" icon={FileCheck2} />
+              </div>
+              <div className="grid grid-cols-3 gap-4">
+                <div className="col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+                  <h3 className="font-semibold text-sm text-slate-800 mb-4">Job Recommendations</h3>
+                  <div className="space-y-3">
+                    {recsState.map((j) => (
+                      <div key={j.id} className="border border-slate-100 rounded-xl p-4 flex items-center justify-between hover:border-blue-200 transition-colors">
+                        <div>
+                          <p className="font-semibold text-sm text-slate-800">{j.title}</p>
+                          <p className="text-xs text-slate-400 flex items-center gap-1"><Building2 size={11} />{j.company} · <MapPin size={11} />{j.loc}</p>
+                          <div className="flex gap-1 mt-2">
+                            {j.missing.map((m) => (
+                              <span key={m} className="text-[10px] px-2 py-0.5 rounded-full bg-red-50 text-red-500 font-medium">Missing: {m}</span>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-lg font-bold text-blue-600">{j.match}%</p>
+                          <button
+                            disabled={j.applied}
+                            onClick={() => {
+                              setRecsState((rs) => rs.map((r) => r.id === j.id ? { ...r, applied: true } : r));
+                              setApplicationsState((apps) => [{ id: Date.now(), company: j.company, role: j.title, status: "Applied" }, ...apps]);
+                              showToast(`Application submitted to ${j.company}`);
+                            }}
+                            className={`text-xs mt-1 px-3 py-1.5 rounded-lg font-medium ${j.applied ? "bg-slate-100 text-slate-400" : "bg-blue-600 text-white"}`}
+                          >
+                            {j.applied ? "Applied" : "Apply"}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+                  <h3 className="font-semibold text-sm text-slate-800 mb-4">Recent Applications</h3>
+                  <div className="space-y-3">
+                    {applicationsState.slice(0, 4).map((a) => (
+                      <div key={a.id} className="flex items-center justify-between border-b border-slate-50 pb-3 last:border-0">
+                        <div>
+                          <p className="text-xs font-semibold text-slate-800">{a.role}</p>
+                          <p className="text-[11px] text-slate-400">{a.company}</p>
+                        </div>
+                        <StatusPill status={a.status} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {view === "cand-cvs" && (
+            <div className="grid grid-cols-3 gap-5">
+              <div className="col-span-1 space-y-4">
+                <h2 className="font-bold text-slate-900">My CVs</h2>
+                <div
+                  onClick={() => !uploading && setUploading(true)}
+                  className="border-2 border-dashed border-blue-200 bg-blue-50/40 rounded-2xl p-6 text-center cursor-pointer hover:bg-blue-50 transition-colors"
+                >
+                  <Upload className="mx-auto text-blue-500 mb-2" size={22} />
+                  <p className="text-sm font-medium text-slate-700">Drag & drop your CV here</p>
+                  <p className="text-xs text-slate-400 mt-1">Supports PDF, DOCX and image files (JPG, PNG) · Max 10MB</p>
+                  <button className="mt-3 text-xs bg-blue-600 text-white px-4 py-2 rounded-lg font-medium">
+                    {uploading ? "Uploading..." : "Upload CV"}
+                  </button>
+                </div>
+                {uploading && (
+                  <div className="bg-white rounded-xl border border-slate-100 p-3 text-xs">
+                    <p className="font-medium text-slate-700 mb-1">Parsing new resume...</p>
+                    <Bar1 value={78} />
+                    <p className="text-slate-400 mt-1">Extracting skills & experience...</p>
+                  </div>
+                )}
+                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm divide-y divide-slate-50">
+                  {cvsState.map((cv) => (
+                    <div
+                      key={cv.id}
+                      onClick={() => setSelectedCvId(cv.id)}
+                      className={`p-3 flex items-center justify-between cursor-pointer ${selectedCvId === cv.id ? "bg-blue-50/60" : "hover:bg-slate-50"}`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <FileText size={16} className="text-blue-600" />
+                        <div>
+                          <p className="text-xs font-medium text-slate-800">{cv.name}</p>
+                          <p className="text-[10px] text-slate-400">{cv.date} · {cv.size}</p>
+                        </div>
+                      </div>
+                      {cv.primary ? (
+                        <span className="text-[10px] bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full font-medium">Primary</span>
+                      ) : (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setCvsState((cvs) => cvs.map((c) => ({ ...c, primary: c.id === cv.id })));
+                            showToast(`${cv.name} set as primary CV`);
+                          }}
+                          className="text-[10px] text-blue-600 font-medium hover:underline"
+                        >
+                          Make Primary
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+                <div className="flex items-start justify-between mb-5">
+                  <div>
+                    <h3 className="font-bold text-slate-900">CV Details</h3>
+                    <p className="text-xs text-slate-400">{cvsState.find((c) => c.id === selectedCvId)?.name}</p>
+                  </div>
+                  <ScoreRing value={activeCvDetails?.quality || 92} color="#16a34a" />
+                </div>
+                <p className="text-xs font-semibold text-slate-500 mb-3 uppercase tracking-wide">Extracted Information</p>
+                <div className="grid grid-cols-2 gap-4 text-sm mb-5">
+                  <div><p className="text-[11px] text-slate-400">Full Name</p><p className="font-medium text-slate-800">{activeCvDetails?.name}</p></div>
+                  <div><p className="text-[11px] text-slate-400">Email</p><p className="font-medium text-slate-800 flex items-center gap-1"><Mail size={12} />{activeCvDetails?.email}</p></div>
+                  <div><p className="text-[11px] text-slate-400">Phone</p><p className="font-medium text-slate-800 flex items-center gap-1"><Phone size={12} />{activeCvDetails?.phone}</p></div>
+                  <div><p className="text-[11px] text-slate-400">Experience</p><p className="font-medium text-slate-800">{activeCvDetails?.experience}</p></div>
+                  <div><p className="text-[11px] text-slate-400">Education</p><p className="font-medium text-slate-800">{activeCvDetails?.education}</p></div>
+                  <div><p className="text-[11px] text-slate-400">Skills</p><p className="font-medium text-slate-800">{activeCvDetails?.skills}</p></div>
+                </div>
+                <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 flex items-start gap-2 mb-4">
+                  <AlertTriangle size={15} className="text-amber-500 mt-0.5" />
+                  <p className="text-xs text-amber-700">Suggestion: add 1–2 quantified achievements to your most recent role to improve resume confidence.</p>
+                </div>
+                <button onClick={() => showToast("CV details updated")} className="bg-blue-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl">Update CV</button>
+              </div>
+            </div>
+          )}
+
+          {view === "cand-applications" && (
+            <div className="space-y-4">
+              <h2 className="font-bold text-slate-900">My Applications</h2>
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-slate-50 text-slate-400 text-xs uppercase">
+                    <tr>
+                      <th className="text-left px-5 py-3 font-medium">Role</th>
+                      <th className="text-left px-5 py-3 font-medium">Company</th>
+                      <th className="text-left px-5 py-3 font-medium">Status</th>
+                      <th className="text-left px-5 py-3 font-medium">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-50">
+                    {applicationsState.map((a) => (
+                      <tr key={a.id}>
+                        <td className="px-5 py-3 font-medium text-slate-800">{a.role}</td>
+                        <td className="px-5 py-3 text-slate-500">{a.company}</td>
+                        <td className="px-5 py-3"><StatusPill status={a.status} /></td>
+                        <td className="px-5 py-3">
+                          <button
+                            disabled={a.status === "Withdrawn"}
+                            onClick={() => {
+                              setApplicationsState((apps) => apps.map((x) => x.id === a.id ? { ...x, status: "Withdrawn" } : x));
+                              showToast(`Application to ${a.company} withdrawn`);
+                            }}
+                            className={`text-xs font-medium ${a.status === "Withdrawn" ? "text-slate-300" : "text-red-500 hover:underline"}`}
+                          >
+                            {a.status === "Withdrawn" ? "Withdrawn" : "Withdraw"}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* ---------------- RECRUITER VIEWS ---------------- */}
+          {view === "rec-dashboard" && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h1 className="text-xl font-bold text-slate-900 flex items-center gap-1.5">
+                    Dashboard Overview {recruiterVerified && <VerifiedBadge size={16} />}
+                  </h1>
+                  <p className="text-sm text-slate-400">Tech Solutions Inc. · Software Development & IT Services</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-4 gap-4">
+                <StatCard label="Total Applicants" value="2,140" icon={Users} />
+                <StatCard label="Avg. Time-to-Hire" value="18 days" icon={Clock} />
+                <StatCard label="Hired This Quarter" value="62" icon={CheckCircle2} />
+                <StatCard label="Top-University Candidates" value="63%" icon={TrendingUp} />
+              </div>
+              <div className="grid grid-cols-2 gap-5">
+                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+                  <h3 className="font-semibold text-sm text-slate-800 mb-4">Hiring Funnel</h3>
+                  <div className="space-y-2">
+                    {[["Applied", 2140], ["Screened", 980], ["Interviewed", 310], ["Offered", 90], ["Hired", 62]].map(([label, val], i, arr) => (
+                      <div key={label} className="flex items-center gap-3">
+                        <span className="text-xs text-slate-500 w-20">{label}</span>
+                        <div className="flex-1 h-6 rounded-lg bg-blue-600" style={{ width: `${(val / arr[0][1]) * 100}%`, opacity: 1 - i * 0.14 }} />
+                        <span className="text-xs font-medium text-slate-700 w-10">{val}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+                  <h3 className="font-semibold text-sm text-slate-800 mb-4">Applicants Trend</h3>
+                  <ResponsiveContainer width="100%" height={180}>
+                    <LineChart data={TREND}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                      <XAxis dataKey="m" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                      <Tooltip />
+                      <Line type="monotone" dataKey="applicants" stroke="#2563eb" strokeWidth={2.5} dot={{ r: 3 }} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {view === "rec-jobs" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-bold text-slate-900">Job Postings</h2>
+                <button
+                  onClick={() => {
+                    const jp = pick(JOB_POOL);
+                    const newId = Math.max(...jobsState.map((j) => j.id)) + 1;
+                    setJobsState((js) => [{ id: newId, title: jp.title, dept: jp.dept, applicants: randInt(30, 260), status: "Active", created: "Today" }, ...js]);
+                    showToast(`${jp.title} job posted`);
+                  }}
+                  className="flex items-center gap-1.5 bg-blue-600 text-white text-xs font-medium px-3.5 py-2 rounded-xl"
+                >
+                  <Plus size={14} />Create Job
+                </button>
+              </div>
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-slate-50 text-slate-400 text-xs uppercase">
+                    <tr>
+                      <th className="text-left px-5 py-3 font-medium">Job Title</th>
+                      <th className="text-left px-5 py-3 font-medium">Department</th>
+                      <th className="text-left px-5 py-3 font-medium">Applicants</th>
+                      <th className="text-left px-5 py-3 font-medium">Status</th>
+                      <th className="text-left px-5 py-3 font-medium">Created</th>
+                      <th className="text-left px-5 py-3 font-medium"></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-50">
+                    {filteredJobs.map((j) => (
+                      <tr key={j.id} className="hover:bg-slate-50/60">
+                        <td className="px-5 py-3 font-medium text-slate-800">{j.title}</td>
+                        <td className="px-5 py-3 text-slate-500">{j.dept}</td>
+                        <td className="px-5 py-3 text-slate-500">{j.applicants}</td>
+                        <td className="px-5 py-3"><StatusPill status={j.status} /></td>
+                        <td className="px-5 py-3 text-slate-400">{j.created}</td>
+                        <td className="px-5 py-3">
+                          {j.status !== "Closed" && (
+                            <button onClick={() => toggleJobStatus(j.id)} className="text-xs text-blue-600 font-medium flex items-center gap-1">
+                              {j.status === "Active" ? <><PauseCircle size={13} />Pause</> : <><PlayCircle size={13} />Activate</>}
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {view === "rec-candidates" && (
+            <div className="space-y-4">
+              <h2 className="font-bold text-slate-900">Candidates · Senior Cloud Engineer</h2>
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-slate-50 text-slate-400 text-xs uppercase">
+                    <tr>
+                      <th className="text-left px-5 py-3 font-medium">Candidate</th>
+                      <th className="text-left px-5 py-3 font-medium">Match Score</th>
+                      <th className="text-left px-5 py-3 font-medium">Status</th>
+                      <th className="text-left px-5 py-3 font-medium"></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-50">
+                    {filteredCandidates.map((c) => (
+                      <tr key={c.id} className="hover:bg-slate-50/60">
+                        <td className="px-5 py-3">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold flex items-center justify-center">{initials(c.name)}</div>
+                            <div>
+                              <p className="font-medium text-slate-800">{c.name}</p>
+                              <p className="text-[11px] text-slate-400">{c.email}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-5 py-3 font-semibold text-blue-600">{c.overall}%</td>
+                        <td className="px-5 py-3"><StatusPill status={c.status} /></td>
+                        <td className="px-5 py-3">
+                          <div className="flex items-center gap-3">
+                            <button
+                              onClick={() => { setSelectedCandidateId(c.id); setView("rec-candidate-profile"); }}
+                              className="text-xs text-blue-600 font-medium flex items-center gap-1"
+                            >
+                              View Profile <ArrowRight size={12} />
+                            </button>
+                            <button onClick={() => { setCandidateStatus(c.id, "Shortlisted"); showToast(`${c.name} shortlisted`); }} className="text-xs text-emerald-600 font-medium">Shortlist</button>
+                            <button onClick={() => { setCandidateStatus(c.id, "Rejected"); showToast(`${c.name} rejected`); }} className="text-xs text-red-500 font-medium">Reject</button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                    {filteredCandidates.length === 0 && (
+                      <tr><td colSpan={4} className="px-5 py-6 text-center text-slate-400 text-sm">No candidates match your search.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {view === "rec-candidate-profile" && selectedCandidate && (
+            <div className="space-y-5">
+              <button onClick={() => setView("rec-candidates")} className="text-xs text-slate-400 flex items-center gap-1"><ChevronLeft size={14} />Back to candidates</button>
+              <div className="grid grid-cols-3 gap-5">
+                <div className="col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+                  <div className="flex items-center justify-between mb-5">
+                    <div className="flex items-center gap-3">
+                      <div className="w-14 h-14 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center">{initials(selectedCandidate.name)}</div>
+                      <div>
+                        <h3 className="font-bold text-slate-900">{selectedCandidate.name}</h3>
+                        <p className="text-xs text-slate-400">{selectedCandidate.role} · {selectedCandidate.location}</p>
+                        <p className="text-xs text-blue-600 flex items-center gap-1 mt-0.5"><Linkedin size={11} />{selectedCandidate.linkedin}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <div className="text-center">
+                        <ScoreRing value={Math.round(selectedCandidate.overall)} size={70} />
+                        <p className="text-[10px] text-slate-400 mt-1">Overall Compatibility</p>
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <button onClick={() => showToast("Resume PDF downloaded")} className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1 text-slate-600 hover:bg-slate-50">
+                          <Download size={12} />PDF
+                        </button>
+                        <div className="relative">
+                          <button onClick={() => setCandidateMenuOpen((o) => !o)} className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1 text-slate-600 hover:bg-slate-50 w-full justify-center">
+                            <MoreHorizontal size={12} />More
+                          </button>
+                          {candidateMenuOpen && (
+                            <div className="absolute right-0 top-9 w-44 bg-white border border-slate-100 rounded-xl shadow-lg z-20 overflow-hidden">
+                              <button onClick={() => { showToast(`Message sent to ${selectedCandidate.name}`); setCandidateMenuOpen(false); }} className="w-full text-left px-3 py-2 text-xs text-slate-600 hover:bg-slate-50 flex items-center gap-2"><MessageSquare size={12} />Message Candidate</button>
+                              <button onClick={() => { setCandidateStatus(selectedCandidate.id, "Shortlisted"); showToast(`${selectedCandidate.name} added to shortlist`); setCandidateMenuOpen(false); }} className="w-full text-left px-3 py-2 text-xs text-slate-600 hover:bg-slate-50 flex items-center gap-2"><Star size={12} />Add to Shortlist</button>
+                              <button onClick={() => { setCandidateStatus(selectedCandidate.id, "Rejected"); showToast(`${selectedCandidate.name} rejected`); setCandidateMenuOpen(false); }} className="w-full text-left px-3 py-2 text-xs text-red-500 hover:bg-red-50 flex items-center gap-2"><Ban size={12} />Reject Candidate</button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Score Breakdown</p>
+                  <div className="space-y-3 mb-5">
+                    {Object.entries(selectedCandidate.scores).map(([k, v]) => (
+                      <div key={k}>
+                        <div className="flex justify-between text-xs mb-1">
+                          <span className="capitalize text-slate-600 font-medium">{k}</span>
+                          <span className="text-slate-800 font-semibold">{v}%</span>
+                        </div>
+                        <Bar1 value={v} />
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Explanation</p>
+                  <ul className="space-y-1.5 mb-5">
+                    {selectedCandidate.explanation.map((e, i) => (
+                      <li key={i} className="text-xs text-slate-600 flex items-start gap-2">
+                        <CheckCircle2 size={13} className="text-emerald-500 mt-0.5 shrink-0" />{e}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="flex gap-2">
+                    <button onClick={() => { setCandidateStatus(selectedCandidate.id, "Shortlisted"); showToast(`${selectedCandidate.name} shortlisted`); }} className="flex-1 bg-emerald-600 text-white text-xs font-medium py-2.5 rounded-xl">Shortlist Candidate</button>
+                    <button onClick={() => showToast(`Interview scheduled with ${selectedCandidate.name}`)} className="flex-1 bg-blue-600 text-white text-xs font-medium py-2.5 rounded-xl">Schedule Interview</button>
+                    <button onClick={() => { setCandidateStatus(selectedCandidate.id, "Rejected"); showToast(`${selectedCandidate.name} rejected`); }} className="flex-1 bg-red-50 text-red-600 text-xs font-medium py-2.5 rounded-xl">Reject</button>
+                  </div>
+                </div>
+                <div className="space-y-5">
+                  <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+                    <h4 className="font-semibold text-sm text-slate-800 mb-3">Skill Gap Analysis</h4>
+                    <div className="space-y-2">
+                      {selectedCandidate.skillGap.map((s) => (
+                        <div key={s.skill} className="flex items-center justify-between text-xs">
+                          <span className="text-slate-600">{s.skill}</span>
+                          {s.status === "match" && <CheckCircle2 size={14} className="text-emerald-500" />}
+                          {s.status === "partial" && <AlertTriangle size={14} className="text-amber-500" />}
+                          {s.status === "missing" && <XCircle size={14} className="text-red-500" />}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+                    <h4 className="font-semibold text-sm text-slate-800 mb-3">Key Info</h4>
+                    <div className="space-y-2 text-xs">
+                      <div className="flex justify-between"><span className="text-slate-400">Total Experience</span><span className="font-medium text-slate-700">{selectedCandidate.experience} years</span></div>
+                      <div className="flex justify-between"><span className="text-slate-400">Relevant Experience</span><span className="font-medium text-slate-700">{selectedCandidate.relevant} years</span></div>
+                      <div className="flex justify-between"><span className="text-slate-400">Management Experience</span><span className="font-medium text-slate-700">{selectedCandidate.management} years</span></div>
+                      <div className="flex justify-between"><span className="text-slate-400">Career Growth Index</span><span className="font-medium text-slate-700">{selectedCandidate.growth}/100</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {view === "rec-ranking" && (
+            <div className="grid grid-cols-3 gap-5">
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
+                <h3 className="font-semibold text-sm text-slate-800">Adjust the weights to see rankings change</h3>
+                {Object.keys(weights).map((k) => (
+                  <div key={k}>
+                    <div className="flex justify-between text-xs mb-1">
+                      <span className="capitalize text-slate-600 font-medium">{k}</span>
+                      <span className="text-blue-600 font-semibold">{weights[k]}%</span>
+                    </div>
+                    <input
+                      type="range" min={0} max={100} value={weights[k]}
+                      onChange={(e) => setWeights((w) => ({ ...w, [k]: Number(e.target.value) }))}
+                      className="w-full accent-blue-600"
+                    />
+                  </div>
+                ))}
+                <button
+                  onClick={() => { setWeights({ skills: 35, experience: 30, education: 20, certifications: 10, languages: 5 }); showToast("Weights reset to defaults"); }}
+                  className="w-full text-xs font-medium border border-slate-200 rounded-xl py-2 text-slate-600 hover:bg-slate-50"
+                >
+                  Reset Weights
+                </button>
+              </div>
+              <div className="col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+                <h3 className="font-semibold text-sm text-slate-800 mb-4">Live Ranking Preview</h3>
+                <div className="space-y-2.5">
+                  {rankedCandidates.map((c, i) => (
+                    <div key={c.id} className="flex items-center gap-3 border border-slate-100 rounded-xl p-3">
+                      <span className="text-xs font-semibold text-slate-400 w-4">{i + 1}</span>
+                      <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold flex items-center justify-center">{initials(c.name)}</div>
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-slate-800">{c.name}</p>
+                        <p className="text-[11px] text-slate-400">{c.role}</p>
+                      </div>
+                      <span className="text-sm font-bold text-blue-600">{c.overall}%</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {view === "rec-analytics" && (
+            <div className="space-y-5">
+              <h2 className="font-bold text-slate-900">Analytics Dashboard</h2>
+              <div className="grid grid-cols-4 gap-4">
+                <StatCard label="New Applicants" value="1,024" />
+                <StatCard label="Interview Rate" value="25.6%" />
+                <StatCard label="Offer Rate" value="9.3%" />
+                <StatCard label="Avg. Time-to-Hire" value="18 days" />
+              </div>
+              <div className="grid grid-cols-2 gap-5">
+                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+                  <h3 className="font-semibold text-sm text-slate-800 mb-4">Applicants by Source</h3>
+                  <ResponsiveContainer width="100%" height={200}>
+                    <PieChart>
+                      <Pie data={APPLICANT_SOURCE} dataKey="value" nameKey="name" innerRadius={45} outerRadius={75} paddingAngle={2}>
+                        {APPLICANT_SOURCE.map((_, i) => <Cell key={i} fill={SOURCE_COLORS[i]} />)}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+                  <h3 className="font-semibold text-sm text-slate-800 mb-4">Top Skills</h3>
+                  <ResponsiveContainer width="100%" height={200}>
+                    <BarChart data={TOP_SKILLS} layout="vertical" margin={{ left: 10 }}>
+                      <XAxis type="number" hide />
+                      <YAxis dataKey="skill" type="category" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} width={80} />
+                      <Tooltip />
+                      <Bar dataKey="pct" fill="#2563eb" radius={[0, 6, 6, 0]} barSize={16} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {view === "rec-verify" && (
+            <div className="max-w-2xl">
+              <h2 className="font-bold text-slate-900 mb-1">Recruiter Verification</h2>
+              <p className="text-sm text-slate-400 mb-5">Get verified so candidates can trust your job offers.</p>
+              {recruiterVerified ? (
+                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 text-center">
+                  <div className="w-16 h-16 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-3">
+                    <CheckCircle2 size={30} className="text-emerald-500" />
+                  </div>
+                  <h3 className="font-bold text-slate-900">Verification Approved</h3>
+                  <p className="text-sm text-slate-400 mt-1">Your verified badge is now visible to candidates <VerifiedBadge size={14} /></p>
+                </div>
+              ) : verifSubmitted ? (
+                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 text-center">
+                  <Clock size={28} className="text-amber-500 mx-auto mb-2" />
+                  <h3 className="font-semibold text-slate-800">Verification Pending</h3>
+                  <p className="text-sm text-slate-400 mt-1">An admin is reviewing your submission.</p>
+                </div>
+              ) : (
+                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-4">
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Identity Verification</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <input placeholder="Full legal name" value={verifForm.name} onChange={(e) => setVerifForm((f) => ({ ...f, name: e.target.value }))} className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40" />
+                    <input placeholder="CIN / National ID number" value={verifForm.cin} onChange={(e) => setVerifForm((f) => ({ ...f, cin: e.target.value }))} className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label
+                      className={`border-2 border-dashed rounded-xl p-4 text-center text-xs cursor-pointer block ${uploadedDocs.recto ? "border-emerald-300 bg-emerald-50 text-emerald-600" : "border-slate-200 text-slate-400 hover:bg-slate-50"}`}
+                    >
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          if (!f) return;
+                          const url = await readFileAsDataUrl(f);
+                          setUploadedDocs((d) => ({ ...d, recto: url }));
+                          showToast("CIN (Recto) uploaded");
+                        }}
+                      />
+                      {uploadedDocs.recto ? <CheckCircle2 size={16} className="mx-auto mb-1" /> : <Upload size={16} className="mx-auto mb-1" />}
+                      {uploadedDocs.recto ? "CIN Recto uploaded" : "Upload CIN (Recto)"}
+                    </label>
+                    <label
+                      className={`border-2 border-dashed rounded-xl p-4 text-center text-xs cursor-pointer block ${uploadedDocs.verso ? "border-emerald-300 bg-emerald-50 text-emerald-600" : "border-slate-200 text-slate-400 hover:bg-slate-50"}`}
+                    >
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          if (!f) return;
+                          const url = await readFileAsDataUrl(f);
+                          setUploadedDocs((d) => ({ ...d, verso: url }));
+                          showToast("CIN (Verso) uploaded");
+                        }}
+                      />
+                      {uploadedDocs.verso ? <CheckCircle2 size={16} className="mx-auto mb-1" /> : <Upload size={16} className="mx-auto mb-1" />}
+                      {uploadedDocs.verso ? "CIN Verso uploaded" : "Upload CIN (Verso)"}
+                    </label>
+                  </div>
+                  <p className="text-[11px] text-slate-400 -mt-1">Your CIN photos are private — only platform admins can view them for verification.</p>
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide pt-2">Company Verification</p>
+                  <input placeholder="Company full legal name" value={verifForm.company} onChange={(e) => setVerifForm((f) => ({ ...f, company: e.target.value }))} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40" />
+                  <input placeholder="Business activity" value={verifForm.business} onChange={(e) => setVerifForm((f) => ({ ...f, business: e.target.value }))} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40" />
+                  <input placeholder="Company registration number" value={verifForm.reg} onChange={(e) => setVerifForm((f) => ({ ...f, reg: e.target.value }))} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40" />
+                  <label
+                    className={`w-full border-2 border-dashed rounded-xl p-4 text-center text-xs cursor-pointer block ${uploadedDocs.biz ? "border-emerald-300 bg-emerald-50 text-emerald-600" : "border-slate-200 text-slate-400 hover:bg-slate-50"}`}
+                  >
+                    <input
+                      type="file"
+                      accept="image/*,application/pdf"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        const url = await readFileAsDataUrl(f);
+                        setUploadedDocs((d) => ({ ...d, biz: url }));
+                        showToast("Business registration document uploaded");
+                      }}
+                    />
+                    {uploadedDocs.biz ? <CheckCircle2 size={16} className="mx-auto mb-1" /> : <Upload size={16} className="mx-auto mb-1" />}
+                    {uploadedDocs.biz ? "Business document uploaded" : "Business registration document (optional)"}
+                  </label>
+                  <button
+                    disabled={!verifForm.name || !verifForm.cin || !verifForm.company || !uploadedDocs.recto || !uploadedDocs.verso}
+                    onClick={() => {
+                      const newId = Math.max(...requests.map((r) => r.id)) + 1;
+                      setRequests((r) => [...r, {
+                        id: newId,
+                        name: verifForm.name,
+                        cin: verifForm.cin,
+                        company: verifForm.company,
+                        business: verifForm.business || "Not specified",
+                        reg: verifForm.reg || "Pending",
+                        submitted: "Today",
+                        status: "pending",
+                        cinRecto: uploadedDocs.recto,
+                        cinVerso: uploadedDocs.verso,
+                        bizDoc: uploadedDocs.biz,
+                      }]);
+                      setVerifSubmitted(true);
+                      showToast("Verification request submitted to admin");
+                    }}
+                    className="w-full bg-blue-600 text-white text-sm font-medium py-2.5 rounded-xl disabled:bg-slate-200 disabled:text-slate-400"
+                  >
+                    Submit for Verification
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {view === "rec-company" && (
+            <div className="max-w-2xl bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-14 h-14 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold text-lg">TS</div>
+                <div>
+                  <h3 className="font-bold text-slate-900 flex items-center gap-1.5">Tech Solutions Inc. {recruiterVerified && <VerifiedBadge size={16} />}</h3>
+                  <p className="text-xs text-slate-400">Software Development & IT Services · Tunis, Tunisia</p>
+                </div>
+              </div>
+              <p className="text-sm text-slate-600 mb-4">Tech Solutions Inc. is a software development company delivering innovative IT solutions to businesses worldwide. We specialize in web development, mobile apps, cloud solutions and digital transformation.</p>
+              {recruiterVerified ? (
+                <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4 flex items-center gap-2 text-sm text-emerald-700">
+                  <CheckCircle2 size={16} />This recruiter and company have been verified by SmartHire AI.
+                </div>
+              ) : (
+                <div className="bg-amber-50 border border-amber-100 rounded-xl p-4 flex items-center justify-between gap-2 text-sm text-amber-700">
+                  <span className="flex items-center gap-2"><AlertTriangle size={16} />Not verified yet.</span>
+                  <button onClick={() => setView("rec-verify")} className="underline font-medium">Get verified</button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ---------------- ADMIN VIEWS ---------------- */}
+          {view === "admin-dashboard" && !selectedRequestId && (
+            <div className="space-y-4">
+              <h2 className="font-bold text-slate-900">Pending Verifications</h2>
+              <div className="grid grid-cols-3 gap-4">
+                {requests.filter((r) => r.status === "pending").map((r) => (
+                  <div key={r.id} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="w-9 h-9 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold flex items-center justify-center">{initials(r.name)}</div>
+                      <div>
+                        <p className="font-semibold text-sm text-slate-800">{r.name}</p>
+                        <p className="text-[11px] text-slate-400">{r.company}</p>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-slate-400 mb-3">Submitted {r.submitted}</p>
+                    <button onClick={() => setSelectedRequestId(r.id)} className="w-full text-xs font-medium bg-slate-900 text-white py-2 rounded-lg">View Details</button>
+                  </div>
+                ))}
+                {requests.filter((r) => r.status === "pending").length === 0 && (
+                  <p className="text-sm text-slate-400 col-span-3">No pending verification requests.</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {view === "admin-dashboard" && selectedRequestId && (
+            (() => {
+              const r = requests.find((x) => x.id === selectedRequestId);
+              if (!r) return null;
+              return (
+                <div className="max-w-3xl space-y-4">
+                  <button onClick={() => setSelectedRequestId(null)} className="text-xs text-slate-400 flex items-center gap-1"><ChevronLeft size={14} />Back</button>
+                  <div className="grid grid-cols-2 gap-5">
+                    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-3">
+                      <h3 className="font-semibold text-sm text-slate-800">Submitted Info</h3>
+                      <div className="text-xs space-y-2">
+                        <div className="flex justify-between"><span className="text-slate-400">Full Name</span><span className="font-medium">{r.name}</span></div>
+                        <div className="flex justify-between"><span className="text-slate-400">CIN</span><span className="font-medium">{r.cin}</span></div>
+                        <div className="flex justify-between"><span className="text-slate-400">Company</span><span className="font-medium">{r.company}</span></div>
+                        <div className="flex justify-between"><span className="text-slate-400">Business Activity</span><span className="font-medium">{r.business}</span></div>
+                        <div className="flex justify-between"><span className="text-slate-400">Registration No.</span><span className="font-medium">{r.reg}</span></div>
+                      </div>
+                      <div className="pt-2">
+                        <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide mb-2 flex items-center gap-1"><Shield size={11} />Admin-only: CIN Photos</p>
+                        <div className="grid grid-cols-2 gap-2">
+                          {r.cinRecto ? (
+                            <a href={r.cinRecto} target="_blank" rel="noreferrer" className="block">
+                              <img src={r.cinRecto} alt="CIN Recto" className="w-full h-24 object-cover rounded-lg border border-slate-200" />
+                              <p className="text-[10px] text-slate-400 mt-1 text-center">CIN Recto</p>
+                            </a>
+                          ) : (
+                            <div className="bg-slate-100 rounded-lg h-24 flex items-center justify-center text-[10px] text-slate-400">CIN Recto (sample)</div>
+                          )}
+                          {r.cinVerso ? (
+                            <a href={r.cinVerso} target="_blank" rel="noreferrer" className="block">
+                              <img src={r.cinVerso} alt="CIN Verso" className="w-full h-24 object-cover rounded-lg border border-slate-200" />
+                              <p className="text-[10px] text-slate-400 mt-1 text-center">CIN Verso</p>
+                            </a>
+                          ) : (
+                            <div className="bg-slate-100 rounded-lg h-24 flex items-center justify-center text-[10px] text-slate-400">CIN Verso (sample)</div>
+                          )}
+                        </div>
+                        {r.bizDoc && (
+                          <a href={r.bizDoc} target="_blank" rel="noreferrer" className="text-[11px] text-blue-600 underline mt-2 inline-block">View business document</a>
+                        )}
+                      </div>
+                    </div>
+                    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-3">
+                      <h3 className="font-semibold text-sm text-slate-800">Review Checklist</h3>
+                      {["CIN is valid", "CIN matches photo & name", "Company is registered", "Business activity is valid", "All documents are clear"].map((c) => (
+                        <div key={c} className="flex items-center gap-2 text-xs text-slate-600"><CheckCircle2 size={14} className="text-emerald-500" />{c}</div>
+                      ))}
+                      <textarea placeholder="Admin notes (optional)" className="w-full text-xs border border-slate-200 rounded-lg p-2 mt-2 outline-none" rows={2} />
+                      <div className="flex gap-2 pt-1">
+                        <button
+                          onClick={() => {
+                            setRequests((rs) => rs.map((x) => x.id === r.id ? { ...x, status: "approved" } : x));
+                            setRecruiterVerified(true);
+                            setSelectedRequestId(null);
+                            showToast(`${r.name} approved and verified`);
+                          }}
+                          className="flex-1 bg-emerald-600 text-white text-xs font-medium py-2 rounded-lg flex items-center justify-center gap-1"
+                        >
+                          <CheckCircle2 size={13} />Approve & Verify
+                        </button>
+                        <button
+                          onClick={() => {
+                            setRequests((rs) => rs.map((x) => x.id === r.id ? { ...x, status: "rejected" } : x));
+                            setSelectedRequestId(null);
+                            showToast(`${r.name}'s verification rejected`);
+                          }}
+                          className="flex-1 bg-red-50 text-red-600 text-xs font-medium py-2 rounded-lg flex items-center justify-center gap-1"
+                        >
+                          <XCircle size={13} />Reject
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()
+          )}
+
+          {view === "admin-users" && (
+            <div className="space-y-4">
+              <h2 className="font-bold text-slate-900">Users</h2>
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-slate-50 text-slate-400 text-xs uppercase">
+                    <tr><th className="text-left px-5 py-3 font-medium">Name</th><th className="text-left px-5 py-3 font-medium">Role</th><th className="text-left px-5 py-3 font-medium">Status</th><th className="text-left px-5 py-3 font-medium"></th></tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-50">
+                    {usersState.map((u) => (
+                      <tr key={u.name}>
+                        <td className="px-5 py-3 font-medium text-slate-800">{u.name}</td>
+                        <td className="px-5 py-3 text-slate-500">{u.role}</td>
+                        <td className="px-5 py-3"><StatusPill status={u.accountStatus} /></td>
+                        <td className="px-5 py-3">
+                          <button onClick={() => toggleUserStatus(u.name)} className={`text-xs font-medium flex items-center gap-1 ${u.accountStatus === "Active" ? "text-red-500" : "text-emerald-600"}`}>
+                            {u.accountStatus === "Active" ? <><Ban size={12} />Suspend</> : <><CheckCircle2 size={12} />Reactivate</>}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {view === "admin-jobs" && (
+            <div className="space-y-4">
+              <h2 className="font-bold text-slate-900">Reported Jobs</h2>
+              <p className="text-sm text-slate-400">No jobs have been reported by candidates.</p>
+            </div>
+          )}
+
+          {view === "settings" && (
+            <div className="max-w-lg bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-4">
+              <h2 className="font-bold text-slate-900">Settings</h2>
+              <div>
+                <label className="text-xs font-medium text-slate-500 block mb-1">Full name</label>
+                <input defaultValue={role === "candidate" ? "Youssef Ahmed" : role === "recruiter" ? "Sarah Ben Ali" : "Admin"} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none" />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-500 block mb-1">Email notifications</label>
+                <div className="flex items-center justify-between border border-slate-200 rounded-xl px-3.5 py-2.5">
+                  <span className="text-sm text-slate-600">Enable email notifications</span>
+                  <input type="checkbox" defaultChecked className="accent-blue-600 w-4 h-4" />
+                </div>
+              </div>
+              <button onClick={() => showToast("Settings saved")} className="bg-blue-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl">Save Changes</button>
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function Toast({ message, onClose }) {
+  return (
+    <div className="fixed top-5 right-5 z-50 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 animate-[fadeIn_0.2s_ease-out]">
+      <CheckCircle2 size={16} className="text-emerald-400 shrink-0" />
+      <span>{message}</span>
+      <button onClick={onClose} className="text-slate-400 hover:text-white"><X size={14} /></button>
+    </div>
+  );
+}

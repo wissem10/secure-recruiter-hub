@@ -908,55 +908,114 @@ export default function SmartHireApp() {
             </div>
           )}
 
-          {view === "rec-candidates" && (
-            <div className="space-y-4">
-              <h2 className="font-bold text-slate-900">Candidates · Senior Cloud Engineer</h2>
-              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-                <table className="w-full text-sm">
-                  <thead className="bg-slate-50 text-slate-400 text-xs uppercase">
-                    <tr>
-                      <th className="text-left px-5 py-3 font-medium">Candidate</th>
-                      <th className="text-left px-5 py-3 font-medium">Match Score</th>
-                      <th className="text-left px-5 py-3 font-medium">Status</th>
-                      <th className="text-left px-5 py-3 font-medium"></th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-50">
-                    {filteredCandidates.map((c) => (
-                      <tr key={c.id} className="hover:bg-slate-50/60">
-                        <td className="px-5 py-3">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold flex items-center justify-center">{initials(c.name)}</div>
-                            <div>
-                              <p className="font-medium text-slate-800">{c.name}</p>
-                              <p className="text-[11px] text-slate-400">{c.email}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-5 py-3 font-semibold text-blue-600">{c.overall}%</td>
-                        <td className="px-5 py-3"><StatusPill status={c.status} /></td>
-                        <td className="px-5 py-3">
-                          <div className="flex items-center gap-3">
-                            <button
-                              onClick={() => { setSelectedCandidateId(c.id); setView("rec-candidate-profile"); }}
-                              className="text-xs text-blue-600 font-medium flex items-center gap-1"
-                            >
-                              View Profile <ArrowRight size={12} />
-                            </button>
-                            <button onClick={() => { setCandidateStatus(c.id, "Shortlisted"); showToast(`${c.name} shortlisted`); }} className="text-xs text-emerald-600 font-medium">Shortlist</button>
-                            <button onClick={() => { setCandidateStatus(c.id, "Rejected"); showToast(`${c.name} rejected`); }} className="text-xs text-red-500 font-medium">Reject</button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                    {filteredCandidates.length === 0 && (
-                      <tr><td colSpan={4} className="px-5 py-6 text-center text-slate-400 text-sm">No candidates match your search.</td></tr>
-                    )}
-                  </tbody>
-                </table>
+          {view === "rec-candidates" && (() => {
+            const selJob = jobsState.find((j) => j.id === selectedJobId) || jobsState[0];
+            const isPrimary = selJob && selJob.id === 1;
+            const primaryList = filteredCandidates.filter((c) => c.status !== "Rejected");
+            const otherList = (applicantsFor(selJob) || []).filter((a) =>
+              a.name.toLowerCase().includes(searchTerm.toLowerCase())
+            );
+            return (
+              <div className="grid grid-cols-4 gap-5">
+                <div className="col-span-1 bg-white rounded-2xl border border-slate-100 shadow-sm p-3 h-fit">
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide px-2 py-2">Job Postings</p>
+                  <div className="space-y-1 max-h-[560px] overflow-y-auto">
+                    {jobsState.map((j) => {
+                      const count = j.id === 1 ? primaryList.length : (jobApplicants[j.id] || generateApplicantsFor(j)).length;
+                      const active = j.id === selJob.id;
+                      return (
+                        <button
+                          key={j.id}
+                          onClick={() => setSelectedJobId(j.id)}
+                          className={`w-full text-left px-3 py-2.5 rounded-xl transition-colors ${active ? "bg-blue-50 border border-blue-200" : "hover:bg-slate-50 border border-transparent"}`}
+                        >
+                          <p className={`text-sm font-medium ${active ? "text-blue-700" : "text-slate-800"}`}>{j.title}</p>
+                          <p className="text-[11px] text-slate-400 flex items-center justify-between mt-0.5">
+                            <span>{j.dept}</span>
+                            <span className="font-semibold text-slate-500">{count} applicants</span>
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="col-span-3 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="font-bold text-slate-900">Candidates · {selJob.title}</h2>
+                      <p className="text-xs text-slate-400 mt-0.5">{selJob.dept} · {isPrimary ? primaryList.length : otherList.length} active applicants</p>
+                    </div>
+                    <StatusPill status={selJob.status} />
+                  </div>
+                  <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                    <table className="w-full text-sm">
+                      <thead className="bg-slate-50 text-slate-400 text-xs uppercase">
+                        <tr>
+                          <th className="text-left px-5 py-3 font-medium">Candidate</th>
+                          <th className="text-left px-5 py-3 font-medium">Match Score</th>
+                          <th className="text-left px-5 py-3 font-medium">Status</th>
+                          <th className="text-left px-5 py-3 font-medium"></th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-50">
+                        {isPrimary && primaryList.map((c) => (
+                          <tr key={c.id} className="hover:bg-slate-50/60">
+                            <td className="px-5 py-3">
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold flex items-center justify-center">{initials(c.name)}</div>
+                                <div>
+                                  <p className="font-medium text-slate-800">{c.name}</p>
+                                  <p className="text-[11px] text-slate-400">{c.email}</p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-5 py-3 font-semibold text-blue-600">{c.overall}%</td>
+                            <td className="px-5 py-3"><StatusPill status={c.status} /></td>
+                            <td className="px-5 py-3">
+                              <div className="flex items-center gap-3">
+                                <button
+                                  onClick={() => { setSelectedCandidateId(c.id); setView("rec-candidate-profile"); }}
+                                  className="text-xs text-blue-600 font-medium flex items-center gap-1"
+                                >
+                                  View Profile <ArrowRight size={12} />
+                                </button>
+                                <button onClick={() => { setCandidateStatus(c.id, "Shortlisted"); showToast(`${c.name} shortlisted`); }} className="text-xs text-emerald-600 font-medium">Shortlist</button>
+                                <button onClick={() => { setCandidateStatus(c.id, "Rejected"); showToast(`${c.name} rejected & removed`); }} className="text-xs text-red-500 font-medium">Reject</button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                        {!isPrimary && otherList.map((a) => (
+                          <tr key={a.id} className="hover:bg-slate-50/60">
+                            <td className="px-5 py-3">
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold flex items-center justify-center">{initials(a.name)}</div>
+                                <div>
+                                  <p className="font-medium text-slate-800">{a.name}</p>
+                                  <p className="text-[11px] text-slate-400">{a.email}</p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-5 py-3 font-semibold text-blue-600">{a.match}%</td>
+                            <td className="px-5 py-3"><StatusPill status={a.status} /></td>
+                            <td className="px-5 py-3">
+                              <div className="flex items-center gap-3">
+                                <button onClick={() => { setJobApplicantStatus(selJob.id, a.id, "Shortlisted"); showToast(`${a.name} shortlisted`); }} className="text-xs text-emerald-600 font-medium">Shortlist</button>
+                                <button onClick={() => { removeJobApplicant(selJob.id, a.id); showToast(`${a.name} rejected & removed`); }} className="text-xs text-red-500 font-medium">Reject</button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                        {((isPrimary && primaryList.length === 0) || (!isPrimary && otherList.length === 0)) && (
+                          <tr><td colSpan={4} className="px-5 py-6 text-center text-slate-400 text-sm">No candidates for this job.</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {view === "rec-candidate-profile" && selectedCandidate && (
             <div className="space-y-5">

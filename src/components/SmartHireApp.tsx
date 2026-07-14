@@ -1077,37 +1077,83 @@ export default function SmartHireApp() {
                     <input placeholder="CIN / National ID number" value={verifForm.cin} onChange={(e) => setVerifForm((f) => ({ ...f, cin: e.target.value }))} className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40" />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
-                    <button
-                      onClick={() => { setUploadedDocs((d) => ({ ...d, recto: true })); showToast("CIN (Recto) uploaded"); }}
-                      className={`border-2 border-dashed rounded-xl p-4 text-center text-xs cursor-pointer ${uploadedDocs.recto ? "border-emerald-300 bg-emerald-50 text-emerald-600" : "border-slate-200 text-slate-400 hover:bg-slate-50"}`}
+                    <label
+                      className={`border-2 border-dashed rounded-xl p-4 text-center text-xs cursor-pointer block ${uploadedDocs.recto ? "border-emerald-300 bg-emerald-50 text-emerald-600" : "border-slate-200 text-slate-400 hover:bg-slate-50"}`}
                     >
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          if (!f) return;
+                          const url = await readFileAsDataUrl(f);
+                          setUploadedDocs((d) => ({ ...d, recto: url }));
+                          showToast("CIN (Recto) uploaded");
+                        }}
+                      />
                       {uploadedDocs.recto ? <CheckCircle2 size={16} className="mx-auto mb-1" /> : <Upload size={16} className="mx-auto mb-1" />}
                       {uploadedDocs.recto ? "CIN Recto uploaded" : "Upload CIN (Recto)"}
-                    </button>
-                    <button
-                      onClick={() => { setUploadedDocs((d) => ({ ...d, verso: true })); showToast("CIN (Verso) uploaded"); }}
-                      className={`border-2 border-dashed rounded-xl p-4 text-center text-xs cursor-pointer ${uploadedDocs.verso ? "border-emerald-300 bg-emerald-50 text-emerald-600" : "border-slate-200 text-slate-400 hover:bg-slate-50"}`}
+                    </label>
+                    <label
+                      className={`border-2 border-dashed rounded-xl p-4 text-center text-xs cursor-pointer block ${uploadedDocs.verso ? "border-emerald-300 bg-emerald-50 text-emerald-600" : "border-slate-200 text-slate-400 hover:bg-slate-50"}`}
                     >
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          if (!f) return;
+                          const url = await readFileAsDataUrl(f);
+                          setUploadedDocs((d) => ({ ...d, verso: url }));
+                          showToast("CIN (Verso) uploaded");
+                        }}
+                      />
                       {uploadedDocs.verso ? <CheckCircle2 size={16} className="mx-auto mb-1" /> : <Upload size={16} className="mx-auto mb-1" />}
                       {uploadedDocs.verso ? "CIN Verso uploaded" : "Upload CIN (Verso)"}
-                    </button>
+                    </label>
                   </div>
+                  <p className="text-[11px] text-slate-400 -mt-1">Your CIN photos are private — only platform admins can view them for verification.</p>
                   <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide pt-2">Company Verification</p>
                   <input placeholder="Company full legal name" value={verifForm.company} onChange={(e) => setVerifForm((f) => ({ ...f, company: e.target.value }))} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40" />
                   <input placeholder="Business activity" value={verifForm.business} onChange={(e) => setVerifForm((f) => ({ ...f, business: e.target.value }))} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40" />
                   <input placeholder="Company registration number" value={verifForm.reg} onChange={(e) => setVerifForm((f) => ({ ...f, reg: e.target.value }))} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40" />
-                  <button
-                    onClick={() => { setUploadedDocs((d) => ({ ...d, biz: true })); showToast("Business registration document uploaded"); }}
-                    className={`w-full border-2 border-dashed rounded-xl p-4 text-center text-xs cursor-pointer ${uploadedDocs.biz ? "border-emerald-300 bg-emerald-50 text-emerald-600" : "border-slate-200 text-slate-400 hover:bg-slate-50"}`}
+                  <label
+                    className={`w-full border-2 border-dashed rounded-xl p-4 text-center text-xs cursor-pointer block ${uploadedDocs.biz ? "border-emerald-300 bg-emerald-50 text-emerald-600" : "border-slate-200 text-slate-400 hover:bg-slate-50"}`}
                   >
+                    <input
+                      type="file"
+                      accept="image/*,application/pdf"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        const url = await readFileAsDataUrl(f);
+                        setUploadedDocs((d) => ({ ...d, biz: url }));
+                        showToast("Business registration document uploaded");
+                      }}
+                    />
                     {uploadedDocs.biz ? <CheckCircle2 size={16} className="mx-auto mb-1" /> : <Upload size={16} className="mx-auto mb-1" />}
                     {uploadedDocs.biz ? "Business document uploaded" : "Business registration document (optional)"}
-                  </button>
+                  </label>
                   <button
                     disabled={!verifForm.name || !verifForm.cin || !verifForm.company || !uploadedDocs.recto || !uploadedDocs.verso}
                     onClick={() => {
                       const newId = Math.max(...requests.map((r) => r.id)) + 1;
-                      setRequests((r) => [...r, { id: newId, name: verifForm.name, cin: verifForm.cin, company: verifForm.company, business: verifForm.business || "Not specified", reg: verifForm.reg || "Pending", submitted: "Today", status: "pending" }]);
+                      setRequests((r) => [...r, {
+                        id: newId,
+                        name: verifForm.name,
+                        cin: verifForm.cin,
+                        company: verifForm.company,
+                        business: verifForm.business || "Not specified",
+                        reg: verifForm.reg || "Pending",
+                        submitted: "Today",
+                        status: "pending",
+                        cinRecto: uploadedDocs.recto,
+                        cinVerso: uploadedDocs.verso,
+                        bizDoc: uploadedDocs.biz,
+                      }]);
                       setVerifSubmitted(true);
                       showToast("Verification request submitted to admin");
                     }}

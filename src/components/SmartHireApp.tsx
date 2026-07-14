@@ -315,6 +315,13 @@ export default function SmartHireApp() {
   const [recruiterVerified, setRecruiterVerified] = useState(false);
   const [usersState, setUsersState] = useState(USERS_INIT);
 
+  // Recruiter — Create Job modal + per-job applicants + candidate job selector
+  const [createJobOpen, setCreateJobOpen] = useState(false);
+  const [newJob, setNewJob] = useState({ title: "", dept: "Engineering", requirements: "" });
+  const [applicantsModalJobId, setApplicantsModalJobId] = useState(null);
+  const [jobApplicants, setJobApplicants] = useState({});
+  const [selectedJobId, setSelectedJobId] = useState(1);
+
   const [verifForm, setVerifForm] = useState({ name: "", cin: "", company: "", business: "", reg: "" });
   const [uploadedDocs, setUploadedDocs] = useState({ recto: "", verso: "", biz: "" });
   function readFileAsDataUrl(file) {
@@ -396,6 +403,62 @@ export default function SmartHireApp() {
       const next = j.status === "Active" ? "Paused" : j.status === "Paused" ? "Active" : "Active";
       return { ...j, status: next };
     }));
+  }
+
+  function closeJob(id) {
+    setJobsState((js) => js.map((j) => (j.id === id ? { ...j, status: "Closed" } : j)));
+    showToast("Job closed");
+  }
+
+  const APPLICANT_FIRST = ["Amina","David","Sara","Youssef","Karim","Leila","Omar","Nadia","Ahmed","Fatima","Rami","Lina","Tarek","Selma","Malik","Yasmine","Hedi","Nour","Zied","Rania"];
+  const APPLICANT_LAST = ["Ben Ali","Koffi","Trabelsi","Ahmed","Cherif","Mansouri","Haddad","Bouazizi","Nasri","Fekih","Dhaouadi","Slimane","Riahi","Gharbi","Jelassi"];
+  function generateApplicantsFor(job) {
+    if (!job) return [];
+    const count = Math.min(Math.max(job.applicants || 12, 8), 22);
+    const arr = [];
+    for (let i = 0; i < count; i++) {
+      const fn = APPLICANT_FIRST[(job.id * 3 + i) % APPLICANT_FIRST.length];
+      const ln = APPLICANT_LAST[(job.id * 7 + i * 2) % APPLICANT_LAST.length];
+      const name = `${fn} ${ln}`;
+      const match = Math.round((55 + ((job.id * 13 + i * 17) % 40)) * 10) / 10;
+      arr.push({
+        id: `${job.id}-${i}`,
+        name,
+        email: `${fn}.${ln}`.toLowerCase().replace(/\s+/g, "") + "@email.com",
+        match,
+        status: "New",
+      });
+    }
+    return arr.sort((a, b) => b.match - a.match);
+  }
+  function applicantsFor(job) {
+    if (!job) return [];
+    return jobApplicants[job.id] || generateApplicantsFor(job);
+  }
+  function setJobApplicantStatus(jobId, aId, status) {
+    setJobApplicants((prev) => {
+      const list = prev[jobId] || generateApplicantsFor(jobsState.find((j) => j.id === jobId));
+      return { ...prev, [jobId]: list.map((a) => (a.id === aId ? { ...a, status } : a)) };
+    });
+  }
+  function removeJobApplicant(jobId, aId) {
+    setJobApplicants((prev) => {
+      const list = prev[jobId] || generateApplicantsFor(jobsState.find((j) => j.id === jobId));
+      return { ...prev, [jobId]: list.filter((a) => a.id !== aId) };
+    });
+  }
+
+  function submitNewJob() {
+    if (!newJob.title.trim()) { showToast("Job title is required"); return; }
+    const reqs = newJob.requirements.split(",").map((r) => r.trim()).filter(Boolean);
+    if (reqs.length === 0) { showToast("Add at least one requirement"); return; }
+    const newId = Math.max(0, ...jobsState.map((j) => j.id)) + 1;
+    const job = { id: newId, title: newJob.title.trim(), dept: newJob.dept || "General", applicants: randInt(15, 90), status: "Active", created: "Today", requirements: reqs };
+    setJobsState((js) => [job, ...js]);
+    setJobApplicants((prev) => ({ ...prev, [newId]: generateApplicantsFor(job) }));
+    setCreateJobOpen(false);
+    setNewJob({ title: "", dept: "Engineering", requirements: "" });
+    showToast(`${job.title} posted — AI will match on: ${reqs.slice(0, 3).join(", ")}${reqs.length > 3 ? "…" : ""}`);
   }
 
   function toggleUserStatus(name) {
@@ -787,12 +850,7 @@ export default function SmartHireApp() {
               <div className="flex items-center justify-between">
                 <h2 className="font-bold text-slate-900">Job Postings</h2>
                 <button
-                  onClick={() => {
-                    const jp = pick(JOB_POOL);
-                    const newId = Math.max(...jobsState.map((j) => j.id)) + 1;
-                    setJobsState((js) => [{ id: newId, title: jp.title, dept: jp.dept, applicants: randInt(30, 260), status: "Active", created: "Today" }, ...js]);
-                    showToast(`${jp.title} job posted`);
-                  }}
+                  onClick={() => setCreateJobOpen(true)}
                   className="flex items-center gap-1.5 bg-blue-600 text-white text-xs font-medium px-3.5 py-2 rounded-xl"
                 >
                   <Plus size={14} />Create Job
@@ -815,15 +873,32 @@ export default function SmartHireApp() {
                       <tr key={j.id} className="hover:bg-slate-50/60">
                         <td className="px-5 py-3 font-medium text-slate-800">{j.title}</td>
                         <td className="px-5 py-3 text-slate-500">{j.dept}</td>
-                        <td className="px-5 py-3 text-slate-500">{j.applicants}</td>
+                        <td className="px-5 py-3">
+                          <button
+                            onClick={() => setApplicantsModalJobId(j.id)}
+                            className="text-blue-600 font-semibold hover:underline"
+                          >
+                            {j.applicants}
+                          </button>
+                        </td>
                         <td className="px-5 py-3"><StatusPill status={j.status} /></td>
                         <td className="px-5 py-3 text-slate-400">{j.created}</td>
                         <td className="px-5 py-3">
-                          {j.status !== "Closed" && (
-                            <button onClick={() => toggleJobStatus(j.id)} className="text-xs text-blue-600 font-medium flex items-center gap-1">
-                              {j.status === "Active" ? <><PauseCircle size={13} />Pause</> : <><PlayCircle size={13} />Activate</>}
-                            </button>
-                          )}
+                          <div className="flex items-center gap-3">
+                            {j.status !== "Closed" && (
+                              <button onClick={() => toggleJobStatus(j.id)} className="text-xs text-blue-600 font-medium flex items-center gap-1">
+                                {j.status === "Active" ? <><PauseCircle size={13} />Pause</> : <><PlayCircle size={13} />Activate</>}
+                              </button>
+                            )}
+                            {j.status !== "Closed" && (
+                              <button
+                                onClick={() => closeJob(j.id)}
+                                className="text-xs text-red-600 font-medium flex items-center gap-1 hover:underline"
+                              >
+                                <XCircle size={13} />Close
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -833,55 +908,114 @@ export default function SmartHireApp() {
             </div>
           )}
 
-          {view === "rec-candidates" && (
-            <div className="space-y-4">
-              <h2 className="font-bold text-slate-900">Candidates · Senior Cloud Engineer</h2>
-              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-                <table className="w-full text-sm">
-                  <thead className="bg-slate-50 text-slate-400 text-xs uppercase">
-                    <tr>
-                      <th className="text-left px-5 py-3 font-medium">Candidate</th>
-                      <th className="text-left px-5 py-3 font-medium">Match Score</th>
-                      <th className="text-left px-5 py-3 font-medium">Status</th>
-                      <th className="text-left px-5 py-3 font-medium"></th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-50">
-                    {filteredCandidates.map((c) => (
-                      <tr key={c.id} className="hover:bg-slate-50/60">
-                        <td className="px-5 py-3">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold flex items-center justify-center">{initials(c.name)}</div>
-                            <div>
-                              <p className="font-medium text-slate-800">{c.name}</p>
-                              <p className="text-[11px] text-slate-400">{c.email}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-5 py-3 font-semibold text-blue-600">{c.overall}%</td>
-                        <td className="px-5 py-3"><StatusPill status={c.status} /></td>
-                        <td className="px-5 py-3">
-                          <div className="flex items-center gap-3">
-                            <button
-                              onClick={() => { setSelectedCandidateId(c.id); setView("rec-candidate-profile"); }}
-                              className="text-xs text-blue-600 font-medium flex items-center gap-1"
-                            >
-                              View Profile <ArrowRight size={12} />
-                            </button>
-                            <button onClick={() => { setCandidateStatus(c.id, "Shortlisted"); showToast(`${c.name} shortlisted`); }} className="text-xs text-emerald-600 font-medium">Shortlist</button>
-                            <button onClick={() => { setCandidateStatus(c.id, "Rejected"); showToast(`${c.name} rejected`); }} className="text-xs text-red-500 font-medium">Reject</button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                    {filteredCandidates.length === 0 && (
-                      <tr><td colSpan={4} className="px-5 py-6 text-center text-slate-400 text-sm">No candidates match your search.</td></tr>
-                    )}
-                  </tbody>
-                </table>
+          {view === "rec-candidates" && (() => {
+            const selJob = jobsState.find((j) => j.id === selectedJobId) || jobsState[0];
+            const isPrimary = selJob && selJob.id === 1;
+            const primaryList = filteredCandidates.filter((c) => c.status !== "Rejected");
+            const otherList = (applicantsFor(selJob) || []).filter((a) =>
+              a.name.toLowerCase().includes(searchTerm.toLowerCase())
+            );
+            return (
+              <div className="grid grid-cols-4 gap-5">
+                <div className="col-span-1 bg-white rounded-2xl border border-slate-100 shadow-sm p-3 h-fit">
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide px-2 py-2">Job Postings</p>
+                  <div className="space-y-1 max-h-[560px] overflow-y-auto">
+                    {jobsState.map((j) => {
+                      const count = j.id === 1 ? primaryList.length : (jobApplicants[j.id] || generateApplicantsFor(j)).length;
+                      const active = j.id === selJob.id;
+                      return (
+                        <button
+                          key={j.id}
+                          onClick={() => setSelectedJobId(j.id)}
+                          className={`w-full text-left px-3 py-2.5 rounded-xl transition-colors ${active ? "bg-blue-50 border border-blue-200" : "hover:bg-slate-50 border border-transparent"}`}
+                        >
+                          <p className={`text-sm font-medium ${active ? "text-blue-700" : "text-slate-800"}`}>{j.title}</p>
+                          <p className="text-[11px] text-slate-400 flex items-center justify-between mt-0.5">
+                            <span>{j.dept}</span>
+                            <span className="font-semibold text-slate-500">{count} applicants</span>
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="col-span-3 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="font-bold text-slate-900">Candidates · {selJob.title}</h2>
+                      <p className="text-xs text-slate-400 mt-0.5">{selJob.dept} · {isPrimary ? primaryList.length : otherList.length} active applicants</p>
+                    </div>
+                    <StatusPill status={selJob.status} />
+                  </div>
+                  <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                    <table className="w-full text-sm">
+                      <thead className="bg-slate-50 text-slate-400 text-xs uppercase">
+                        <tr>
+                          <th className="text-left px-5 py-3 font-medium">Candidate</th>
+                          <th className="text-left px-5 py-3 font-medium">Match Score</th>
+                          <th className="text-left px-5 py-3 font-medium">Status</th>
+                          <th className="text-left px-5 py-3 font-medium"></th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-50">
+                        {isPrimary && primaryList.map((c) => (
+                          <tr key={c.id} className="hover:bg-slate-50/60">
+                            <td className="px-5 py-3">
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold flex items-center justify-center">{initials(c.name)}</div>
+                                <div>
+                                  <p className="font-medium text-slate-800">{c.name}</p>
+                                  <p className="text-[11px] text-slate-400">{c.email}</p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-5 py-3 font-semibold text-blue-600">{c.overall}%</td>
+                            <td className="px-5 py-3"><StatusPill status={c.status} /></td>
+                            <td className="px-5 py-3">
+                              <div className="flex items-center gap-3">
+                                <button
+                                  onClick={() => { setSelectedCandidateId(c.id); setView("rec-candidate-profile"); }}
+                                  className="text-xs text-blue-600 font-medium flex items-center gap-1"
+                                >
+                                  View Profile <ArrowRight size={12} />
+                                </button>
+                                <button onClick={() => { setCandidateStatus(c.id, "Shortlisted"); showToast(`${c.name} shortlisted`); }} className="text-xs text-emerald-600 font-medium">Shortlist</button>
+                                <button onClick={() => { setCandidateStatus(c.id, "Rejected"); showToast(`${c.name} rejected & removed`); }} className="text-xs text-red-500 font-medium">Reject</button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                        {!isPrimary && otherList.map((a) => (
+                          <tr key={a.id} className="hover:bg-slate-50/60">
+                            <td className="px-5 py-3">
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold flex items-center justify-center">{initials(a.name)}</div>
+                                <div>
+                                  <p className="font-medium text-slate-800">{a.name}</p>
+                                  <p className="text-[11px] text-slate-400">{a.email}</p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-5 py-3 font-semibold text-blue-600">{a.match}%</td>
+                            <td className="px-5 py-3"><StatusPill status={a.status} /></td>
+                            <td className="px-5 py-3">
+                              <div className="flex items-center gap-3">
+                                <button onClick={() => { setJobApplicantStatus(selJob.id, a.id, "Shortlisted"); showToast(`${a.name} shortlisted`); }} className="text-xs text-emerald-600 font-medium">Shortlist</button>
+                                <button onClick={() => { removeJobApplicant(selJob.id, a.id); showToast(`${a.name} rejected & removed`); }} className="text-xs text-red-500 font-medium">Reject</button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                        {((isPrimary && primaryList.length === 0) || (!isPrimary && otherList.length === 0)) && (
+                          <tr><td colSpan={4} className="px-5 py-6 text-center text-slate-400 text-sm">No candidates for this job.</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {view === "rec-candidate-profile" && selectedCandidate && (
             <div className="space-y-5">
@@ -1352,6 +1486,106 @@ export default function SmartHireApp() {
           )}
         </main>
       </div>
+
+      {createJobOpen && (
+        <div className="fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setCreateJobOpen(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="font-bold text-slate-900">Create Job Posting</h3>
+                <p className="text-xs text-slate-400 mt-0.5">The AI will use the requirements below to score each CV.</p>
+              </div>
+              <button onClick={() => setCreateJobOpen(false)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs font-medium text-slate-500 block mb-1">Job Title</label>
+                <input
+                  autoFocus
+                  value={newJob.title}
+                  onChange={(e) => setNewJob((n) => ({ ...n, title: e.target.value }))}
+                  placeholder="e.g. Senior Backend Engineer"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-500 block mb-1">Department</label>
+                <select
+                  value={newJob.dept}
+                  onChange={(e) => setNewJob((n) => ({ ...n, dept: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 bg-white"
+                >
+                  {["Engineering", "Data Science", "Product", "Design", "Operations", "People", "Marketing"].map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-500 block mb-1">Requirements the AI must detect on the CV</label>
+                <textarea
+                  value={newJob.requirements}
+                  onChange={(e) => setNewJob((n) => ({ ...n, requirements: e.target.value }))}
+                  placeholder="e.g. Python, AWS, Docker, Kubernetes, 3+ years experience, Bachelor's degree"
+                  rows={4}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 resize-none"
+                />
+                <p className="text-[11px] text-slate-400 mt-1">Separate each requirement with a comma. Each one becomes part of the AI match score.</p>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button onClick={() => setCreateJobOpen(false)} className="text-sm font-medium text-slate-600 px-4 py-2.5 rounded-xl hover:bg-slate-50">Cancel</button>
+                <button onClick={submitNewJob} className="bg-blue-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl">Post Job</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {applicantsModalJobId !== null && (() => {
+        const job = jobsState.find((j) => j.id === applicantsModalJobId);
+        if (!job) return null;
+        const list = job.id === 1
+          ? rankedCandidates.filter((c) => c.status !== "Rejected").map((c) => ({ id: c.id, name: c.name, email: c.email, match: c.overall, status: c.status }))
+          : applicantsFor(job);
+        return (
+          <div className="fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setApplicantsModalJobId(null)}>
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center justify-between p-5 border-b border-slate-100">
+                <div>
+                  <h3 className="font-bold text-slate-900">Applicants · {job.title}</h3>
+                  <p className="text-xs text-slate-400 mt-0.5">{list.length} candidates · ranked by AI match score</p>
+                </div>
+                <button onClick={() => setApplicantsModalJobId(null)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
+              </div>
+              <div className="overflow-y-auto p-5 space-y-2">
+                {list.map((a, i) => (
+                  <div key={a.id} className="flex items-center gap-3 border border-slate-100 rounded-xl p-3">
+                    <span className="text-xs font-semibold text-slate-400 w-5">{i + 1}</span>
+                    <div className="w-9 h-9 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold flex items-center justify-center">{initials(a.name)}</div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-slate-800 truncate">{a.name}</p>
+                      <p className="text-[11px] text-slate-400 truncate">{a.email}</p>
+                    </div>
+                    <StatusPill status={a.status} />
+                    <span className="text-sm font-semibold text-blue-600 w-14 text-right">{a.match}%</span>
+                  </div>
+                ))}
+                {list.length === 0 && (
+                  <p className="text-sm text-slate-400 text-center py-8">No applicants yet for this job.</p>
+                )}
+              </div>
+              <div className="flex justify-between items-center p-4 border-t border-slate-100">
+                <button
+                  onClick={() => { setSelectedJobId(job.id); setApplicantsModalJobId(null); setView("rec-candidates"); }}
+                  className="text-xs text-blue-600 font-medium hover:underline"
+                >
+                  Open in Candidates view →
+                </button>
+                <button onClick={() => setApplicantsModalJobId(null)} className="text-sm font-medium text-slate-600 px-4 py-2 rounded-xl hover:bg-slate-50">Close</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

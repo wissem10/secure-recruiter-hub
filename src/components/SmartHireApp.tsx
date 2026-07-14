@@ -1329,12 +1329,16 @@ export default function SmartHireApp() {
             </div>
           )}
 
-          {view === "settings" && (
+          {view === "settings" && role === "candidate" && (
+            <CandidateSettings showToast={showToast} onLogout={logout} />
+          )}
+
+          {view === "settings" && role !== "candidate" && (
             <div className="max-w-lg bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-4">
               <h2 className="font-bold text-slate-900">Settings</h2>
               <div>
                 <label className="text-xs font-medium text-slate-500 block mb-1">Full name</label>
-                <input defaultValue={role === "candidate" ? "Youssef Ahmed" : role === "recruiter" ? "Sarah Ben Ali" : "Admin"} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none" />
+                <input defaultValue={role === "recruiter" ? "Sarah Ben Ali" : "Admin"} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none" />
               </div>
               <div>
                 <label className="text-xs font-medium text-slate-500 block mb-1">Email notifications</label>

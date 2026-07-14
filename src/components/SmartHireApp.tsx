@@ -405,6 +405,62 @@ export default function SmartHireApp() {
     }));
   }
 
+  function closeJob(id) {
+    setJobsState((js) => js.map((j) => (j.id === id ? { ...j, status: "Closed" } : j)));
+    showToast("Job closed");
+  }
+
+  const APPLICANT_FIRST = ["Amina","David","Sara","Youssef","Karim","Leila","Omar","Nadia","Ahmed","Fatima","Rami","Lina","Tarek","Selma","Malik","Yasmine","Hedi","Nour","Zied","Rania"];
+  const APPLICANT_LAST = ["Ben Ali","Koffi","Trabelsi","Ahmed","Cherif","Mansouri","Haddad","Bouazizi","Nasri","Fekih","Dhaouadi","Slimane","Riahi","Gharbi","Jelassi"];
+  function generateApplicantsFor(job) {
+    if (!job) return [];
+    const count = Math.min(Math.max(job.applicants || 12, 8), 22);
+    const arr = [];
+    for (let i = 0; i < count; i++) {
+      const fn = APPLICANT_FIRST[(job.id * 3 + i) % APPLICANT_FIRST.length];
+      const ln = APPLICANT_LAST[(job.id * 7 + i * 2) % APPLICANT_LAST.length];
+      const name = `${fn} ${ln}`;
+      const match = Math.round((55 + ((job.id * 13 + i * 17) % 40)) * 10) / 10;
+      arr.push({
+        id: `${job.id}-${i}`,
+        name,
+        email: `${fn}.${ln}`.toLowerCase().replace(/\s+/g, "") + "@email.com",
+        match,
+        status: "New",
+      });
+    }
+    return arr.sort((a, b) => b.match - a.match);
+  }
+  function applicantsFor(job) {
+    if (!job) return [];
+    return jobApplicants[job.id] || generateApplicantsFor(job);
+  }
+  function setJobApplicantStatus(jobId, aId, status) {
+    setJobApplicants((prev) => {
+      const list = prev[jobId] || generateApplicantsFor(jobsState.find((j) => j.id === jobId));
+      return { ...prev, [jobId]: list.map((a) => (a.id === aId ? { ...a, status } : a)) };
+    });
+  }
+  function removeJobApplicant(jobId, aId) {
+    setJobApplicants((prev) => {
+      const list = prev[jobId] || generateApplicantsFor(jobsState.find((j) => j.id === jobId));
+      return { ...prev, [jobId]: list.filter((a) => a.id !== aId) };
+    });
+  }
+
+  function submitNewJob() {
+    if (!newJob.title.trim()) { showToast("Job title is required"); return; }
+    const reqs = newJob.requirements.split(",").map((r) => r.trim()).filter(Boolean);
+    if (reqs.length === 0) { showToast("Add at least one requirement"); return; }
+    const newId = Math.max(0, ...jobsState.map((j) => j.id)) + 1;
+    const job = { id: newId, title: newJob.title.trim(), dept: newJob.dept || "General", applicants: randInt(15, 90), status: "Active", created: "Today", requirements: reqs };
+    setJobsState((js) => [job, ...js]);
+    setJobApplicants((prev) => ({ ...prev, [newId]: generateApplicantsFor(job) }));
+    setCreateJobOpen(false);
+    setNewJob({ title: "", dept: "Engineering", requirements: "" });
+    showToast(`${job.title} posted — AI will match on: ${reqs.slice(0, 3).join(", ")}${reqs.length > 3 ? "…" : ""}`);
+  }
+
   function toggleUserStatus(name) {
     setUsersState((us) => us.map((u) => u.name === name ? { ...u, accountStatus: u.accountStatus === "Active" ? "Suspended" : "Active" } : u));
     showToast("Account status updated");

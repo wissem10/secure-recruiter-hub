@@ -313,7 +313,14 @@ export default function SmartHireApp() {
   const [usersState, setUsersState] = useState(USERS_INIT);
 
   const [verifForm, setVerifForm] = useState({ name: "", cin: "", company: "", business: "", reg: "" });
-  const [uploadedDocs, setUploadedDocs] = useState({ recto: false, verso: false, biz: false });
+  const [uploadedDocs, setUploadedDocs] = useState({ recto: "", verso: "", biz: "" });
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.readAsDataURL(file);
+    });
+  }
   const [verifSubmitted, setVerifSubmitted] = useState(false);
 
   function showToast(msg) { setToast(msg); }

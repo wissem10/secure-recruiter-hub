@@ -105,7 +105,10 @@ const JOBS_INIT = [
   { id: 4, title: "Product Manager", dept: "Product", applicants: 163, status: "Active", created: "Apr 28, 2026" },
   { id: 5, title: "DevOps Engineer", dept: "Engineering", applicants: 256, status: "Paused", created: "Apr 20, 2026" },
   { id: 6, title: "UI/UX Designer", dept: "Design", applicants: 74, status: "Closed", created: "Apr 10, 2026" },
+  { id: 7, title: "Machine Learning Engineer", dept: "Engineering", applicants: 198, status: "Active", created: "Jun 02, 2026" },
+  { id: 8, title: "Mobile Developer (iOS)", dept: "Engineering", applicants: 112, status: "Active", created: "Jun 08, 2026" },
 ];
+
 
 const JOB_POOL = [
   { title: "Machine Learning Engineer", dept: "Engineering" },

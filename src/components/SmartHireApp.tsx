@@ -315,6 +315,13 @@ export default function SmartHireApp() {
   const [recruiterVerified, setRecruiterVerified] = useState(false);
   const [usersState, setUsersState] = useState(USERS_INIT);
 
+  // Recruiter — Create Job modal + per-job applicants + candidate job selector
+  const [createJobOpen, setCreateJobOpen] = useState(false);
+  const [newJob, setNewJob] = useState({ title: "", dept: "Engineering", requirements: "" });
+  const [applicantsModalJobId, setApplicantsModalJobId] = useState(null);
+  const [jobApplicants, setJobApplicants] = useState({});
+  const [selectedJobId, setSelectedJobId] = useState(1);
+
   const [verifForm, setVerifForm] = useState({ name: "", cin: "", company: "", business: "", reg: "" });
   const [uploadedDocs, setUploadedDocs] = useState({ recto: "", verso: "", biz: "" });
   function readFileAsDataUrl(file) {

@@ -1365,3 +1365,450 @@ function Toast({ message, onClose }) {
     </div>
   );
 }
+
+/* ---------------------------- CANDIDATE SETTINGS ---------------------------- */
+
+const SETTINGS_SECTIONS = [
+  { id: "account", label: "Account", icon: UserCog },
+  { id: "privacy", label: "Privacy", icon: Shield },
+  { id: "resume", label: "Resume & AI", icon: FileText },
+  { id: "jobs", label: "Job Preferences", icon: Briefcase },
+  { id: "notif", label: "Notifications", icon: Bell },
+  { id: "region", label: "Language & Region", icon: MapPin },
+  { id: "security", label: "Security", icon: Shield },
+  { id: "docs", label: "Documents", icon: FileCheck2 },
+  { id: "insights", label: "AI Insights", icon: TrendingUp },
+  { id: "apps", label: "Application Prefs", icon: ClipboardList },
+  { id: "connect", label: "Connected Accounts", icon: Linkedin },
+  { id: "access", label: "Accessibility", icon: Cog },
+  { id: "support", label: "Support", icon: MessageSquare },
+];
+
+function CandidateSettings({ showToast, onLogout }) {
+  const [section, setSection] = useState("account");
+  const [profile, setProfile] = useState({
+    avatar: "",
+    name: "Youssef Ahmed",
+    email: "youssef.ahmed@email.com",
+    phone: "+216 98 765 432",
+  });
+  const [privacy, setPrivacy] = useState({
+    publicProfile: true,
+    hidePhone: false,
+    hideEmail: false,
+    hideEmployer: false,
+    hideSalary: true,
+    discoverable: true,
+    searchable: true,
+  });
+  const [ai, setAi] = useState({
+    defaultCv: "Youssef_Ahmed_Resume.pdf",
+    autoUpdate: true,
+    review: true,
+    recommend: true,
+    improve: true,
+  });
+  const [jobs, setJobs] = useState({
+    title: "Senior Cloud Engineer",
+    industries: "Tech, SaaS, Fintech",
+    locations: "Tunis, Remote",
+    mode: "Hybrid",
+    types: { full: true, part: false, intern: false, contract: true },
+    salaryMin: 45000,
+    salaryMax: 75000,
+    years: 4,
+    relocate: false,
+  });
+  const [notif, setNotif] = useState({
+    channels: { recs: true, msgs: true, invites: true, status: true, verif: true, ai: true, digest: false },
+    delivery: { email: true, sms: false, push: true },
+  });
+  const [region, setRegion] = useState({
+    language: "English", country: "Tunisia", tz: "Africa/Tunis", dateFormat: "DD/MM/YYYY", currency: "USD",
+  });
+  const [appPrefs, setAppPrefs] = useState({
+    autofill: true, drafts: true, oneClick: false, confirm: true, autoAttach: true,
+  });
+  const [connected, setConnected] = useState({
+    linkedin: true, github: false, portfolio: false, behance: false, dribbble: false, google: true,
+  });
+  const [access, setAccess] = useState({
+    theme: "Light", fontSize: 14, contrast: false, reduceMotion: false,
+  });
+  const [twoFa, setTwoFa] = useState(false);
+
+  const avatarInput = useRef(null);
+
+  function save(msg = "Settings saved") { showToast(msg); }
+
+  const nav = (
+    <aside className="w-56 shrink-0">
+      <nav className="bg-white rounded-2xl border border-slate-100 shadow-sm p-2">
+        {SETTINGS_SECTIONS.map((s) => {
+          const Icon = s.icon;
+          const active = section === s.id;
+          return (
+            <button
+              key={s.id}
+              onClick={() => setSection(s.id)}
+              className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-left ${active ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-50"}`}
+            >
+              <Icon size={14} />{s.label}
+            </button>
+          );
+        })}
+      </nav>
+    </aside>
+  );
+
+  return (
+    <div className="flex gap-5 items-start">
+      {nav}
+      <div className="flex-1 min-w-0 space-y-4">
+        {section === "account" && (
+          <Panel title="Account Settings">
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-semibold overflow-hidden">
+                {profile.avatar ? <img src={profile.avatar} alt="avatar" className="w-full h-full object-cover" /> : initials(profile.name)}
+              </div>
+              <div>
+                <input
+                  ref={avatarInput}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0]; if (!f) return;
+                    const reader = new FileReader();
+                    reader.onload = () => { setProfile((p) => ({ ...p, avatar: reader.result })); showToast("Profile picture updated"); };
+                    reader.readAsDataURL(f);
+                  }}
+                />
+                <button onClick={() => avatarInput.current?.click()} className="text-xs bg-slate-900 text-white px-3 py-1.5 rounded-lg">Change photo</button>
+                {profile.avatar && (
+                  <button onClick={() => { setProfile((p) => ({ ...p, avatar: "" })); showToast("Photo removed"); }} className="text-xs text-slate-500 ml-2">Remove</button>
+                )}
+              </div>
+            </div>
+            <Field label="Full name"><input value={profile.name} onChange={(e) => setProfile((p) => ({ ...p, name: e.target.value }))} className={inputCls} /></Field>
+            <Field label="Email address"><input value={profile.email} onChange={(e) => setProfile((p) => ({ ...p, email: e.target.value }))} className={inputCls} /></Field>
+            <Field label="Phone number"><input value={profile.phone} onChange={(e) => setProfile((p) => ({ ...p, phone: e.target.value }))} className={inputCls} /></Field>
+            <div className="pt-2 border-t border-slate-100 space-y-3">
+              <button onClick={() => showToast("Password reset email sent")} className="text-xs font-medium text-blue-600">Change password</button>
+              <Toggle label="Two-Factor Authentication (2FA)" checked={twoFa} onChange={(v) => { setTwoFa(v); showToast(v ? "2FA enabled" : "2FA disabled"); }} />
+              <button
+                onClick={() => { if (confirm("Delete your account? This cannot be undone.")) { showToast("Account deletion requested"); onLogout(); } }}
+                className="text-xs font-medium text-red-500"
+              >
+                Delete account
+              </button>
+            </div>
+            <SaveBtn onClick={() => save()} />
+          </Panel>
+        )}
+
+        {section === "privacy" && (
+          <Panel title="Privacy Settings">
+            <Toggle label="Public profile" checked={privacy.publicProfile} onChange={(v) => setPrivacy((p) => ({ ...p, publicProfile: v }))} />
+            <Toggle label="Hide phone number from recruiters" checked={privacy.hidePhone} onChange={(v) => setPrivacy((p) => ({ ...p, hidePhone: v }))} />
+            <Toggle label="Hide email address" checked={privacy.hideEmail} onChange={(v) => setPrivacy((p) => ({ ...p, hideEmail: v }))} />
+            <Toggle label="Hide current employer" checked={privacy.hideEmployer} onChange={(v) => setPrivacy((p) => ({ ...p, hideEmployer: v }))} />
+            <Toggle label="Hide salary expectations" checked={privacy.hideSalary} onChange={(v) => setPrivacy((p) => ({ ...p, hideSalary: v }))} />
+            <Toggle label="Allow recruiters to discover my profile" checked={privacy.discoverable} onChange={(v) => setPrivacy((p) => ({ ...p, discoverable: v }))} />
+            <Toggle label="Make profile searchable" checked={privacy.searchable} onChange={(v) => setPrivacy((p) => ({ ...p, searchable: v }))} />
+            <SaveBtn onClick={() => save("Privacy preferences saved")} />
+          </Panel>
+        )}
+
+        {section === "resume" && (
+          <Panel title="Resume & AI Preferences">
+            <Field label="Default resume for applications">
+              <select value={ai.defaultCv} onChange={(e) => setAi((a) => ({ ...a, defaultCv: e.target.value }))} className={inputCls}>
+                <option>Youssef_Ahmed_Resume.pdf</option>
+                <option>Youssef_Ahmed_Resume_v2.pdf</option>
+                <option>Youssef_Ahmed_Resume.docx</option>
+              </select>
+            </Field>
+            <Toggle label="Auto-update extracted information after uploading a new CV" checked={ai.autoUpdate} onChange={(v) => setAi((a) => ({ ...a, autoUpdate: v }))} />
+            <Toggle label="Enable AI Resume Review" checked={ai.review} onChange={(v) => setAi((a) => ({ ...a, review: v }))} />
+            <Toggle label="Enable AI Job Recommendations" checked={ai.recommend} onChange={(v) => setAi((a) => ({ ...a, recommend: v }))} />
+            <Toggle label="Receive Resume Improvement Suggestions" checked={ai.improve} onChange={(v) => setAi((a) => ({ ...a, improve: v }))} />
+            <SaveBtn onClick={() => save("Resume preferences saved")} />
+          </Panel>
+        )}
+
+        {section === "jobs" && (
+          <Panel title="Job Preferences">
+            <Field label="Preferred job title"><input value={jobs.title} onChange={(e) => setJobs((j) => ({ ...j, title: e.target.value }))} className={inputCls} /></Field>
+            <Field label="Preferred industries"><input value={jobs.industries} onChange={(e) => setJobs((j) => ({ ...j, industries: e.target.value }))} className={inputCls} /></Field>
+            <Field label="Preferred locations"><input value={jobs.locations} onChange={(e) => setJobs((j) => ({ ...j, locations: e.target.value }))} className={inputCls} /></Field>
+            <Field label="Work mode">
+              <div className="flex gap-2">
+                {["Remote", "Hybrid", "On-site"].map((m) => (
+                  <button key={m} onClick={() => setJobs((j) => ({ ...j, mode: m }))} className={`px-3 py-1.5 rounded-lg text-xs font-medium ${jobs.mode === m ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-600"}`}>{m}</button>
+                ))}
+              </div>
+            </Field>
+            <Field label="Employment type">
+              <div className="grid grid-cols-2 gap-2">
+                <Toggle inline label="Full-time" checked={jobs.types.full} onChange={(v) => setJobs((j) => ({ ...j, types: { ...j.types, full: v } }))} />
+                <Toggle inline label="Part-time" checked={jobs.types.part} onChange={(v) => setJobs((j) => ({ ...j, types: { ...j.types, part: v } }))} />
+                <Toggle inline label="Internship" checked={jobs.types.intern} onChange={(v) => setJobs((j) => ({ ...j, types: { ...j.types, intern: v } }))} />
+                <Toggle inline label="Contract" checked={jobs.types.contract} onChange={(v) => setJobs((j) => ({ ...j, types: { ...j.types, contract: v } }))} />
+              </div>
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Salary min (USD)"><input type="number" value={jobs.salaryMin} onChange={(e) => setJobs((j) => ({ ...j, salaryMin: +e.target.value }))} className={inputCls} /></Field>
+              <Field label="Salary max (USD)"><input type="number" value={jobs.salaryMax} onChange={(e) => setJobs((j) => ({ ...j, salaryMax: +e.target.value }))} className={inputCls} /></Field>
+            </div>
+            <Field label="Years of experience"><input type="number" value={jobs.years} onChange={(e) => setJobs((j) => ({ ...j, years: +e.target.value }))} className={inputCls} /></Field>
+            <Toggle label="Willing to relocate" checked={jobs.relocate} onChange={(v) => setJobs((j) => ({ ...j, relocate: v }))} />
+            <SaveBtn onClick={() => save("Job preferences saved")} />
+          </Panel>
+        )}
+
+        {section === "notif" && (
+          <Panel title="Notification Settings">
+            <p className="text-xs font-semibold text-slate-500 uppercase">Notify me about</p>
+            <Toggle label="New job recommendations" checked={notif.channels.recs} onChange={(v) => setNotif((n) => ({ ...n, channels: { ...n.channels, recs: v } }))} />
+            <Toggle label="Recruiter messages" checked={notif.channels.msgs} onChange={(v) => setNotif((n) => ({ ...n, channels: { ...n.channels, msgs: v } }))} />
+            <Toggle label="Interview invitations" checked={notif.channels.invites} onChange={(v) => setNotif((n) => ({ ...n, channels: { ...n.channels, invites: v } }))} />
+            <Toggle label="Application status updates" checked={notif.channels.status} onChange={(v) => setNotif((n) => ({ ...n, channels: { ...n.channels, status: v } }))} />
+            <Toggle label="Verification alerts" checked={notif.channels.verif} onChange={(v) => setNotif((n) => ({ ...n, channels: { ...n.channels, verif: v } }))} />
+            <Toggle label="AI Resume Feedback" checked={notif.channels.ai} onChange={(v) => setNotif((n) => ({ ...n, channels: { ...n.channels, ai: v } }))} />
+            <Toggle label="Weekly job digest" checked={notif.channels.digest} onChange={(v) => setNotif((n) => ({ ...n, channels: { ...n.channels, digest: v } }))} />
+            <p className="text-xs font-semibold text-slate-500 uppercase pt-2">Delivery methods</p>
+            <Toggle label="Email" checked={notif.delivery.email} onChange={(v) => setNotif((n) => ({ ...n, delivery: { ...n.delivery, email: v } }))} />
+            <Toggle label="SMS (optional)" checked={notif.delivery.sms} onChange={(v) => setNotif((n) => ({ ...n, delivery: { ...n.delivery, sms: v } }))} />
+            <Toggle label="Push notifications" checked={notif.delivery.push} onChange={(v) => setNotif((n) => ({ ...n, delivery: { ...n.delivery, push: v } }))} />
+            <SaveBtn onClick={() => save("Notification preferences saved")} />
+          </Panel>
+        )}
+
+        {section === "region" && (
+          <Panel title="Language & Region">
+            <Field label="Application language">
+              <select value={region.language} onChange={(e) => setRegion((r) => ({ ...r, language: e.target.value }))} className={inputCls}>
+                {["English", "Français", "العربية", "Español"].map((l) => <option key={l}>{l}</option>)}
+              </select>
+            </Field>
+            <Field label="Country">
+              <select value={region.country} onChange={(e) => setRegion((r) => ({ ...r, country: e.target.value }))} className={inputCls}>
+                {["Tunisia", "France", "Côte d'Ivoire", "Morocco", "United States", "United Kingdom"].map((c) => <option key={c}>{c}</option>)}
+              </select>
+            </Field>
+            <Field label="Time zone">
+              <select value={region.tz} onChange={(e) => setRegion((r) => ({ ...r, tz: e.target.value }))} className={inputCls}>
+                {["Africa/Tunis", "Europe/Paris", "Africa/Abidjan", "America/New_York"].map((t) => <option key={t}>{t}</option>)}
+              </select>
+            </Field>
+            <Field label="Date format">
+              <select value={region.dateFormat} onChange={(e) => setRegion((r) => ({ ...r, dateFormat: e.target.value }))} className={inputCls}>
+                {["DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD"].map((d) => <option key={d}>{d}</option>)}
+              </select>
+            </Field>
+            <Field label="Preferred currency">
+              <select value={region.currency} onChange={(e) => setRegion((r) => ({ ...r, currency: e.target.value }))} className={inputCls}>
+                {["USD", "EUR", "TND", "GBP", "XOF"].map((c) => <option key={c}>{c}</option>)}
+              </select>
+            </Field>
+            <SaveBtn onClick={() => save("Regional preferences saved")} />
+          </Panel>
+        )}
+
+        {section === "security" && (
+          <Panel title="Security">
+            <div>
+              <p className="text-xs font-semibold text-slate-500 uppercase mb-2">Login history</p>
+              <ul className="text-xs space-y-2">
+                <li className="flex justify-between border-b border-slate-100 pb-2"><span>Chrome · Tunis, TN</span><span className="text-slate-400">Today, 09:12</span></li>
+                <li className="flex justify-between border-b border-slate-100 pb-2"><span>Safari · iPhone</span><span className="text-slate-400">Yesterday, 20:41</span></li>
+                <li className="flex justify-between"><span>Firefox · Tunis, TN</span><span className="text-slate-400">May 09, 2026</span></li>
+              </ul>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-slate-500 uppercase mb-2">Active sessions</p>
+              <ul className="text-xs space-y-2">
+                <li className="flex justify-between items-center"><span>MacBook Pro · Chrome</span><span className="text-emerald-600 text-[10px] font-medium">This device</span></li>
+                <li className="flex justify-between items-center"><span>iPhone 15 · Safari</span><button onClick={() => showToast("Session revoked")} className="text-red-500 text-[11px]">Revoke</button></li>
+              </ul>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-slate-500 uppercase mb-2">Trusted devices</p>
+              <p className="text-xs text-slate-500">2 trusted devices</p>
+            </div>
+            <div className="flex flex-wrap gap-2 pt-2">
+              <button onClick={() => showToast("Logged out from all other devices")} className="text-xs bg-slate-900 text-white px-3 py-2 rounded-lg">Logout from all devices</button>
+              <button onClick={() => showToast("Password reset email sent")} className="text-xs bg-blue-600 text-white px-3 py-2 rounded-lg">Change password</button>
+            </div>
+            <Toggle label="Enable biometric login (mobile)" checked={false} onChange={(v) => showToast(v ? "Biometric login enabled" : "Biometric login disabled")} />
+          </Panel>
+        )}
+
+        {section === "docs" && (
+          <Panel title="Documents">
+            {[
+              { name: "CVs", count: 3 },
+              { name: "Cover letters", count: 2 },
+              { name: "Portfolio", count: 1 },
+              { name: "Certificates", count: 4 },
+              { name: "Diplomas", count: 2 },
+              { name: "Recommendation letters", count: 1 },
+            ].map((d) => (
+              <div key={d.name} className="flex items-center justify-between border border-slate-100 rounded-xl px-3.5 py-2.5">
+                <div>
+                  <p className="text-sm font-medium text-slate-800">{d.name}</p>
+                  <p className="text-[11px] text-slate-400">{d.count} file{d.count === 1 ? "" : "s"}</p>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={() => showToast(`${d.name} — manage view opened`)} className="text-xs text-blue-600 font-medium">Manage</button>
+                  <button onClick={() => showToast(`Uploading new ${d.name.toLowerCase()}`)} className="text-xs bg-blue-600 text-white px-2.5 py-1 rounded-md">Upload</button>
+                </div>
+              </div>
+            ))}
+          </Panel>
+        )}
+
+        {section === "insights" && (
+          <Panel title="AI Insights">
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { label: "Resume Quality Score", value: 92 },
+                { label: "Career Growth Index", value: 84 },
+                { label: "Learning Potential", value: 91 },
+                { label: "Resume Confidence", value: 96 },
+                { label: "Profile Completion", value: 88 },
+              ].map((s) => (
+                <div key={s.label} className="border border-slate-100 rounded-xl p-3 flex items-center gap-3">
+                  <ScoreRing value={s.value} size={52} />
+                  <div>
+                    <p className="text-[11px] text-slate-400">{s.label}</p>
+                    <p className="text-sm font-semibold text-slate-800">{s.value}%</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2 pt-2">
+              <button onClick={() => showToast("Opening resume improvement suggestions")} className="text-xs bg-blue-600 text-white px-3 py-2 rounded-lg">Improve Resume</button>
+              <button onClick={() => showToast("Recalculating AI score...")} className="text-xs bg-slate-900 text-white px-3 py-2 rounded-lg">Recalculate AI Score</button>
+              <button onClick={() => showToast("Loading AI feedback")} className="text-xs border border-slate-200 text-slate-700 px-3 py-2 rounded-lg">View AI Feedback</button>
+            </div>
+          </Panel>
+        )}
+
+        {section === "apps" && (
+          <Panel title="Application Preferences">
+            <Toggle label="Auto-fill applications" checked={appPrefs.autofill} onChange={(v) => setAppPrefs((a) => ({ ...a, autofill: v }))} />
+            <Toggle label="Save draft applications" checked={appPrefs.drafts} onChange={(v) => setAppPrefs((a) => ({ ...a, drafts: v }))} />
+            <Toggle label="One-click apply" checked={appPrefs.oneClick} onChange={(v) => setAppPrefs((a) => ({ ...a, oneClick: v }))} />
+            <Toggle label="Require confirmation before applying" checked={appPrefs.confirm} onChange={(v) => setAppPrefs((a) => ({ ...a, confirm: v }))} />
+            <Toggle label="Auto-attach default CV" checked={appPrefs.autoAttach} onChange={(v) => setAppPrefs((a) => ({ ...a, autoAttach: v }))} />
+            <SaveBtn onClick={() => save("Application preferences saved")} />
+          </Panel>
+        )}
+
+        {section === "connect" && (
+          <Panel title="Connected Accounts">
+            {[
+              { key: "linkedin", label: "LinkedIn" },
+              { key: "github", label: "GitHub" },
+              { key: "portfolio", label: "Portfolio Website" },
+              { key: "behance", label: "Behance" },
+              { key: "dribbble", label: "Dribbble" },
+              { key: "google", label: "Google Account" },
+            ].map((c) => (
+              <div key={c.key} className="flex items-center justify-between border border-slate-100 rounded-xl px-3.5 py-2.5">
+                <span className="text-sm text-slate-700">{c.label}</span>
+                <button
+                  onClick={() => { setConnected((s) => ({ ...s, [c.key]: !s[c.key] })); showToast(`${c.label} ${connected[c.key] ? "disconnected" : "connected"}`); }}
+                  className={`text-xs font-medium px-3 py-1.5 rounded-lg ${connected[c.key] ? "bg-emerald-50 text-emerald-600" : "bg-blue-600 text-white"}`}
+                >
+                  {connected[c.key] ? "Connected" : "Connect"}
+                </button>
+              </div>
+            ))}
+          </Panel>
+        )}
+
+        {section === "access" && (
+          <Panel title="Accessibility">
+            <Field label="Theme">
+              <div className="flex gap-2">
+                {["Light", "Dark"].map((t) => (
+                  <button key={t} onClick={() => { setAccess((a) => ({ ...a, theme: t })); showToast(`${t} mode selected`); }} className={`px-3 py-1.5 rounded-lg text-xs font-medium ${access.theme === t ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-600"}`}>{t}</button>
+                ))}
+              </div>
+            </Field>
+            <Field label={`Font size (${access.fontSize}px)`}>
+              <input type="range" min={12} max={20} value={access.fontSize} onChange={(e) => setAccess((a) => ({ ...a, fontSize: +e.target.value }))} className="w-full accent-blue-600" />
+            </Field>
+            <Toggle label="High contrast mode" checked={access.contrast} onChange={(v) => setAccess((a) => ({ ...a, contrast: v }))} />
+            <Toggle label="Reduce animations" checked={access.reduceMotion} onChange={(v) => setAccess((a) => ({ ...a, reduceMotion: v }))} />
+            <SaveBtn onClick={() => save("Accessibility preferences saved")} />
+          </Panel>
+        )}
+
+        {section === "support" && (
+          <Panel title="Support">
+            {[
+              "Help Center", "FAQ", "Contact Support", "Report a Problem", "Send Feedback",
+            ].map((s) => (
+              <button
+                key={s}
+                onClick={() => showToast(`${s} opened`)}
+                className="w-full flex items-center justify-between border border-slate-100 rounded-xl px-3.5 py-2.5 text-sm text-slate-700 hover:bg-slate-50"
+              >
+                <span>{s}</span>
+                <ArrowRight size={14} className="text-slate-400" />
+              </button>
+            ))}
+          </Panel>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const inputCls = "w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40";
+
+function Panel({ title, children }) {
+  return (
+    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-4">
+      <h2 className="font-bold text-slate-900">{title}</h2>
+      {children}
+    </div>
+  );
+}
+
+function Field({ label, children }) {
+  return (
+    <div>
+      <label className="text-xs font-medium text-slate-500 block mb-1">{label}</label>
+      {children}
+    </div>
+  );
+}
+
+function Toggle({ label, checked, onChange, inline = false }) {
+  return (
+    <label className={`flex items-center justify-between gap-3 ${inline ? "border border-slate-100 rounded-lg px-2.5 py-1.5" : "border border-slate-100 rounded-xl px-3.5 py-2.5"} cursor-pointer`}>
+      <span className="text-sm text-slate-700">{label}</span>
+      <button
+        type="button"
+        onClick={() => onChange(!checked)}
+        className={`w-9 h-5 rounded-full relative transition-colors shrink-0 ${checked ? "bg-blue-600" : "bg-slate-200"}`}
+      >
+        <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${checked ? "translate-x-4" : ""}`} />
+      </button>
+    </label>
+  );
+}
+
+function SaveBtn({ onClick }) {
+  return (
+    <button onClick={onClick} className="bg-blue-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl">
+      Save Changes
+    </button>
+  );
+}
+

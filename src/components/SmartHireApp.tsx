@@ -2190,12 +2190,12 @@ function CandidateSettings({ showToast, onLogout, theme, setTheme, uiFontSize, s
             <Field label="Theme">
               <div className="flex gap-2">
                 {["Light", "Dark"].map((t) => (
-                  <button key={t} onClick={() => { setAccess((a) => ({ ...a, theme: t })); showToast(`${t} mode selected`); }} className={`px-3 py-1.5 rounded-lg text-xs font-medium ${access.theme === t ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-600"}`}>{t}</button>
+                  <button key={t} onClick={() => { setTheme(t); setAccess((a) => ({ ...a, theme: t })); showToast(`${t} mode applied`); }} className={`px-3 py-1.5 rounded-lg text-xs font-medium ${theme === t ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-600"}`}>{t}</button>
                 ))}
               </div>
             </Field>
-            <Field label={`Font size (${access.fontSize}px)`}>
-              <input type="range" min={12} max={20} value={access.fontSize} onChange={(e) => setAccess((a) => ({ ...a, fontSize: +e.target.value }))} className="w-full accent-blue-600" />
+            <Field label={`Font size (${uiFontSize}px)`}>
+              <input type="range" min={12} max={20} value={uiFontSize} onChange={(e) => { const v = +e.target.value; setUiFontSize(v); setAccess((a) => ({ ...a, fontSize: v })); }} className="w-full accent-blue-600" />
             </Field>
             <Toggle label="High contrast mode" checked={access.contrast} onChange={(v) => setAccess((a) => ({ ...a, contrast: v }))} />
             <Toggle label="Reduce animations" checked={access.reduceMotion} onChange={(v) => setAccess((a) => ({ ...a, reduceMotion: v }))} />

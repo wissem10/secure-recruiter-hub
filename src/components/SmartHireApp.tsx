@@ -333,6 +333,63 @@ export default function SmartHireApp() {
   }
   const [verifSubmitted, setVerifSubmitted] = useState(false);
 
+  // Global accessibility (instant apply)
+  const [theme, setTheme] = useState("Light");
+  const [uiFontSize, setUiFontSize] = useState(14);
+
+  // Notifications + interviews (shared across roles in this demo)
+  const [notifItems, setNotifItems] = useState(() =>
+    NOTIFICATIONS.map((n, i) => ({ id: i + 1, ...n, type: "info" }))
+  );
+  const [interviews, setInterviews] = useState([
+    { id: 1, company: "Tech Solutions Inc.", role: "Frontend Developer", day: "Jul 20, 2026", time: "10:00 AM", confirmed: true },
+  ]);
+  const [profileMissingOpen, setProfileMissingOpen] = useState(false);
+  const [interviewsOpen, setInterviewsOpen] = useState(false);
+  const [scheduleFor, setScheduleFor] = useState(null); // candidate object
+  const [scheduleForm, setScheduleForm] = useState({ day: "", time: "" });
+
+  const cvFileInput = useRef(null);
+  const [cvCustom, setCvCustom] = useState({}); // { cvId: { summary, extraSkills } }
+
+  function confirmInterview(notifId) {
+    setNotifItems((ns) => ns.map((n) => n.id === notifId ? { ...n, confirmed: true } : n));
+    const item = notifItems.find((n) => n.id === notifId);
+    if (item?.interviewId) {
+      setInterviews((is) => is.map((iv) => iv.id === item.interviewId ? { ...iv, confirmed: true } : iv));
+    }
+    showToast("Interview confirmed — added to your calendar");
+  }
+
+  function scheduleInterviewFor(candidate, day, time) {
+    const ivId = Date.now();
+    setInterviews((is) => [...is, { id: ivId, company: "Tech Solutions Inc.", role: candidate.role, day, time, confirmed: false, candidate: candidate.name }]);
+    setNotifItems((ns) => [{
+      id: ivId + 1,
+      icon: Clock,
+      text: `Interview invitation: ${candidate.role} on ${day} at ${time}`,
+      time: "Just now",
+      type: "interview-invite",
+      interviewId: ivId,
+      day, time_: time,
+      confirmed: false,
+    }, ...ns]);
+    showToast(`Interview invite sent to ${candidate.name}`);
+  }
+
+  // Compute profile missing items (for the dashboard modal)
+  const primaryCvId = 1;
+  const primaryDetails = CV_DETAILS_INIT[primaryCvId];
+  const profileMissing = useMemo(() => {
+    const m = [];
+    if (!primaryDetails?.skills?.includes("AWS")) m.push("Cloud certification (e.g. AWS)");
+    m.push("Profile photo");
+    m.push("Portfolio / GitHub link");
+    m.push("Cover letter template");
+    m.push("Language proficiency levels");
+    return m;
+  }, []);
+
   function showToast(msg) { setToast(msg); }
   useEffect(() => {
     if (!toast) return;
@@ -527,8 +584,12 @@ export default function SmartHireApp() {
 
   /* -------------------------------- LAYOUT SHELL -------------------------------- */
 
+  const isDark = theme === "Dark";
   return (
-    <div className="min-h-[760px] w-full bg-slate-50 flex font-sans text-slate-800 relative">
+    <div
+      style={{ fontSize: `${uiFontSize}px` }}
+      className={`min-h-[760px] w-full flex font-sans relative transition-colors ${isDark ? "bg-slate-950 text-slate-100" : "bg-slate-50 text-slate-800"}`}
+    >
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
       {/* Sidebar */}
       <aside className="w-60 bg-slate-900 text-slate-300 flex flex-col shrink-0">
@@ -586,15 +647,31 @@ export default function SmartHireApp() {
                     <p className="text-sm font-semibold text-slate-800">Notifications</p>
                     <button onClick={() => setNotifOpen(false)}><X size={14} className="text-slate-400" /></button>
                   </div>
-                  <div className="max-h-72 overflow-y-auto divide-y divide-slate-50">
-                    {NOTIFICATIONS.map((n, i) => {
+                  <div className="max-h-96 overflow-y-auto divide-y divide-slate-50">
+                    {notifItems.map((n) => {
                       const Icon = n.icon;
+                      const isInvite = n.type === "interview-invite";
                       return (
-                        <div key={i} className="px-4 py-3 flex gap-2.5 hover:bg-slate-50/60">
-                          <Icon size={15} className="text-blue-600 mt-0.5 shrink-0" />
-                          <div>
+                        <div key={n.id} className="px-4 py-3 flex gap-2.5 hover:bg-slate-50/60">
+                          <Icon size={15} className={`${isInvite ? "text-emerald-600" : "text-blue-600"} mt-0.5 shrink-0`} />
+                          <div className="flex-1 min-w-0">
                             <p className="text-xs text-slate-700">{n.text}</p>
                             <p className="text-[10px] text-slate-400 mt-0.5">{n.time}</p>
+                            {isInvite && (
+                              <div className="mt-1.5 flex items-center gap-2">
+                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">{n.day} · {n.time_}</span>
+                                {n.confirmed ? (
+                                  <span className="text-[10px] font-semibold text-emerald-600 flex items-center gap-1"><CheckCircle2 size={11} />Confirmed</span>
+                                ) : (
+                                  <button
+                                    onClick={() => confirmInterview(n.id)}
+                                    className="text-[10px] font-semibold bg-emerald-500 hover:bg-emerald-600 text-white px-2.5 py-1 rounded-md flex items-center gap-1"
+                                  >
+                                    <CheckCircle2 size={11} />Confirm
+                                  </button>
+                                )}
+                              </div>
+                            )}
                           </div>
                         </div>
                       );
@@ -624,9 +701,13 @@ export default function SmartHireApp() {
                 <p className="text-sm text-slate-400">Keep your profile updated and apply to new opportunities.</p>
               </div>
               <div className="grid grid-cols-4 gap-4">
-                <StatCard label="Profile Completion" value="82%" icon={UserCog} />
+                <button onClick={() => setProfileMissingOpen(true)} className="text-left">
+                  <StatCard label="Profile Completion" value={`${100 - profileMissing.length * 4}%`} sub="Click to see what's missing" icon={UserCog} />
+                </button>
                 <StatCard label="Applications" value={applicationsState.length} sub={`+${applicationsState.filter(a=>a.status==="Applied").length} pending`} icon={ClipboardList} />
-                <StatCard label="Interviews Scheduled" value={applicationsState.filter((a) => a.status === "Interview").length} icon={Clock} />
+                <button onClick={() => setInterviewsOpen(true)} className="text-left">
+                  <StatCard label="Interviews Scheduled" value={interviews.length} sub="Open calendar" icon={Clock} />
+                </button>
                 <StatCard label="Resume Quality" value={`${activeCvDetails?.quality || 92}%`} sub="Well-structured" icon={FileCheck2} />
               </div>
               <div className="grid grid-cols-3 gap-4">
@@ -684,15 +765,28 @@ export default function SmartHireApp() {
             <div className="grid grid-cols-3 gap-5">
               <div className="col-span-1 space-y-4">
                 <h2 className="font-bold text-slate-900">My CVs</h2>
+                <input
+                  ref={cvFileInput}
+                  type="file"
+                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!f) return;
+                    if (!window.confirm(`Upload "${f.name}" from your computer as a new CV?`)) return;
+                    setUploading(true);
+                  }}
+                />
                 <div
-                  onClick={() => !uploading && setUploading(true)}
+                  onClick={() => { if (uploading) return; if (window.confirm("SmartHire needs to access a file from your computer to upload as your CV. Continue?")) cvFileInput.current?.click(); }}
                   className="border-2 border-dashed border-blue-200 bg-blue-50/40 rounded-2xl p-6 text-center cursor-pointer hover:bg-blue-50 transition-colors"
                 >
                   <Upload className="mx-auto text-blue-500 mb-2" size={22} />
-                  <p className="text-sm font-medium text-slate-700">Drag & drop your CV here</p>
+                  <p className="text-sm font-medium text-slate-700">Choose a file from your computer</p>
                   <p className="text-xs text-slate-400 mt-1">Supports PDF, DOCX and image files (JPG, PNG) · Max 10MB</p>
                   <button className="mt-3 text-xs bg-blue-600 text-white px-4 py-2 rounded-lg font-medium">
-                    {uploading ? "Uploading..." : "Upload CV"}
+                    {uploading ? "Uploading..." : "Browse files"}
                   </button>
                 </div>
                 {uploading && (
@@ -742,20 +836,58 @@ export default function SmartHireApp() {
                   </div>
                   <ScoreRing value={activeCvDetails?.quality || 92} color="#16a34a" />
                 </div>
-                <p className="text-xs font-semibold text-slate-500 mb-3 uppercase tracking-wide">Extracted Information</p>
+                <p className="text-xs font-semibold text-slate-500 mb-3 uppercase tracking-wide flex items-center gap-1.5">Extracted Information <span className="normal-case text-[10px] font-medium text-slate-400">(locked — detected by AI)</span></p>
                 <div className="grid grid-cols-2 gap-4 text-sm mb-5">
-                  <div><p className="text-[11px] text-slate-400">Full Name</p><p className="font-medium text-slate-800">{activeCvDetails?.name}</p></div>
-                  <div><p className="text-[11px] text-slate-400">Email</p><p className="font-medium text-slate-800 flex items-center gap-1"><Mail size={12} />{activeCvDetails?.email}</p></div>
-                  <div><p className="text-[11px] text-slate-400">Phone</p><p className="font-medium text-slate-800 flex items-center gap-1"><Phone size={12} />{activeCvDetails?.phone}</p></div>
-                  <div><p className="text-[11px] text-slate-400">Experience</p><p className="font-medium text-slate-800">{activeCvDetails?.experience}</p></div>
-                  <div><p className="text-[11px] text-slate-400">Education</p><p className="font-medium text-slate-800">{activeCvDetails?.education}</p></div>
-                  <div><p className="text-[11px] text-slate-400">Skills</p><p className="font-medium text-slate-800">{activeCvDetails?.skills}</p></div>
+                  {[
+                    { k: "Full Name", v: activeCvDetails?.name },
+                    { k: "Email", v: activeCvDetails?.email },
+                    { k: "Phone", v: activeCvDetails?.phone },
+                    { k: "Experience", v: activeCvDetails?.experience },
+                    { k: "Education", v: activeCvDetails?.education },
+                    { k: "Skills", v: activeCvDetails?.skills },
+                  ].map((f) => (
+                    <div key={f.k}>
+                      <p className="text-[11px] text-slate-400">{f.k}</p>
+                      <input value={f.v || ""} readOnly disabled className="w-full bg-slate-50 text-slate-700 font-medium text-sm rounded-lg px-2.5 py-1.5 border border-slate-100 cursor-not-allowed" />
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs font-semibold text-slate-500 mb-3 uppercase tracking-wide">Your additions <span className="normal-case text-[10px] font-medium text-slate-400">(editable)</span></p>
+                <div className="space-y-3 mb-5">
+                  <div>
+                    <label className="text-[11px] text-slate-400 block mb-1">Professional summary</label>
+                    <textarea
+                      rows={3}
+                      value={cvCustom[selectedCvId]?.summary || ""}
+                      onChange={(e) => setCvCustom((c) => ({ ...c, [selectedCvId]: { ...c[selectedCvId], summary: e.target.value } }))}
+                      placeholder="Add a short summary a recruiter should see first…"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 resize-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-slate-400 block mb-1">Extra skills (not detected)</label>
+                    <input
+                      value={cvCustom[selectedCvId]?.extraSkills || ""}
+                      onChange={(e) => setCvCustom((c) => ({ ...c, [selectedCvId]: { ...c[selectedCvId], extraSkills: e.target.value } }))}
+                      placeholder="e.g. GraphQL, Terraform"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-slate-400 block mb-1">Certifications</label>
+                    <input
+                      value={cvCustom[selectedCvId]?.certs || ""}
+                      onChange={(e) => setCvCustom((c) => ({ ...c, [selectedCvId]: { ...c[selectedCvId], certs: e.target.value } }))}
+                      placeholder="e.g. AWS Solutions Architect, Scrum Master"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40"
+                    />
+                  </div>
                 </div>
                 <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 flex items-start gap-2 mb-4">
                   <AlertTriangle size={15} className="text-amber-500 mt-0.5" />
-                  <p className="text-xs text-amber-700">Suggestion: add 1–2 quantified achievements to your most recent role to improve resume confidence.</p>
+                  <p className="text-xs text-amber-700">Detected fields are locked to keep parity with what the AI sees. Use "Your additions" to enrich your profile.</p>
                 </div>
-                <button onClick={() => showToast("CV details updated")} className="bg-blue-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl">Update CV</button>
+                <button onClick={() => showToast("CV additions saved")} className="bg-blue-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl">Save changes</button>
               </div>
             </div>
           )}
@@ -1077,7 +1209,7 @@ export default function SmartHireApp() {
                   </ul>
                   <div className="flex gap-2">
                     <button onClick={() => { setCandidateStatus(selectedCandidate.id, "Shortlisted"); showToast(`${selectedCandidate.name} shortlisted`); }} className="flex-1 bg-emerald-600 text-white text-xs font-medium py-2.5 rounded-xl">Shortlist Candidate</button>
-                    <button onClick={() => showToast(`Interview scheduled with ${selectedCandidate.name}`)} className="flex-1 bg-blue-600 text-white text-xs font-medium py-2.5 rounded-xl">Schedule Interview</button>
+                    <button onClick={() => { setScheduleFor(selectedCandidate); setScheduleForm({ day: "", time: "" }); }} className="flex-1 bg-blue-600 text-white text-xs font-medium py-2.5 rounded-xl">Schedule Interview</button>
                     <button onClick={() => { setCandidateStatus(selectedCandidate.id, "Rejected"); showToast(`${selectedCandidate.name} rejected`); }} className="flex-1 bg-red-50 text-red-600 text-xs font-medium py-2.5 rounded-xl">Reject</button>
                   </div>
                 </div>
@@ -1464,7 +1596,7 @@ export default function SmartHireApp() {
           )}
 
           {view === "settings" && role === "candidate" && (
-            <CandidateSettings showToast={showToast} onLogout={logout} />
+            <CandidateSettings showToast={showToast} onLogout={logout} theme={theme} setTheme={setTheme} uiFontSize={uiFontSize} setUiFontSize={setUiFontSize} />
           )}
 
           {view === "settings" && role !== "candidate" && (
@@ -1586,6 +1718,95 @@ export default function SmartHireApp() {
           </div>
         );
       })()}
+
+      {scheduleFor && (
+        <div className="fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setScheduleFor(null)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="font-bold text-slate-900">Schedule Interview</h3>
+                <p className="text-xs text-slate-400 mt-0.5">Invite {scheduleFor.name} — they'll get a notification with a confirm button.</p>
+              </div>
+              <button onClick={() => setScheduleFor(null)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs font-medium text-slate-500 block mb-1">Date</label>
+                <input type="date" value={scheduleForm.day} onChange={(e) => setScheduleForm((s) => ({ ...s, day: e.target.value }))} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40" />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-500 block mb-1">Time</label>
+                <input type="time" value={scheduleForm.time} onChange={(e) => setScheduleForm((s) => ({ ...s, time: e.target.value }))} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40" />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button onClick={() => setScheduleFor(null)} className="text-sm font-medium text-slate-600 px-4 py-2.5 rounded-xl hover:bg-slate-50">Cancel</button>
+                <button
+                  onClick={() => {
+                    if (!scheduleForm.day || !scheduleForm.time) { showToast("Please pick a date and time"); return; }
+                    const d = new Date(scheduleForm.day);
+                    const day = d.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+                    scheduleInterviewFor(scheduleFor, day, scheduleForm.time);
+                    setScheduleFor(null);
+                  }}
+                  className="bg-blue-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl"
+                >Send invite</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {profileMissingOpen && (
+        <div className="fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setProfileMissingOpen(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-bold text-slate-900">Complete your profile</h3>
+              <button onClick={() => setProfileMissingOpen(false)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
+            </div>
+            <p className="text-xs text-slate-500 mb-3">Add these to reach 100% profile completion:</p>
+            <ul className="space-y-2">
+              {profileMissing.map((m, i) => (
+                <li key={i} className="flex items-center gap-2 border border-slate-100 rounded-xl px-3 py-2 text-sm text-slate-700">
+                  <AlertTriangle size={14} className="text-amber-500 shrink-0" />{m}
+                </li>
+              ))}
+            </ul>
+            <button onClick={() => setProfileMissingOpen(false)} className="mt-4 w-full bg-blue-600 text-white text-sm font-medium py-2.5 rounded-xl">Got it</button>
+          </div>
+        </div>
+      )}
+
+      {interviewsOpen && (
+        <div className="fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setInterviewsOpen(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="font-bold text-slate-900">Interview Calendar</h3>
+                <p className="text-xs text-slate-400 mt-0.5">All scheduled interviews</p>
+              </div>
+              <button onClick={() => setInterviewsOpen(false)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
+            </div>
+            {interviews.length === 0 ? (
+              <p className="text-sm text-slate-400 text-center py-8">No interviews scheduled yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {interviews.map((iv) => (
+                  <div key={iv.id} className="border border-slate-100 rounded-xl p-3 flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800">{iv.role}</p>
+                      <p className="text-xs text-slate-400">{iv.company}</p>
+                      <p className="text-xs text-slate-600 mt-1 flex items-center gap-1"><Clock size={12} />{iv.day} · {iv.time}</p>
+                    </div>
+                    <span className={`text-[10px] font-semibold px-2 py-1 rounded-full ${iv.confirmed ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600"}`}>
+                      {iv.confirmed ? "Confirmed" : "Pending"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1618,7 +1839,7 @@ const SETTINGS_SECTIONS = [
   { id: "support", label: "Support", icon: MessageSquare },
 ];
 
-function CandidateSettings({ showToast, onLogout }) {
+function CandidateSettings({ showToast, onLogout, theme, setTheme, uiFontSize, setUiFontSize }) {
   const [section, setSection] = useState("account");
   const [profile, setProfile] = useState({
     avatar: "",
@@ -1969,12 +2190,12 @@ function CandidateSettings({ showToast, onLogout }) {
             <Field label="Theme">
               <div className="flex gap-2">
                 {["Light", "Dark"].map((t) => (
-                  <button key={t} onClick={() => { setAccess((a) => ({ ...a, theme: t })); showToast(`${t} mode selected`); }} className={`px-3 py-1.5 rounded-lg text-xs font-medium ${access.theme === t ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-600"}`}>{t}</button>
+                  <button key={t} onClick={() => { setTheme(t); setAccess((a) => ({ ...a, theme: t })); showToast(`${t} mode applied`); }} className={`px-3 py-1.5 rounded-lg text-xs font-medium ${theme === t ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-600"}`}>{t}</button>
                 ))}
               </div>
             </Field>
-            <Field label={`Font size (${access.fontSize}px)`}>
-              <input type="range" min={12} max={20} value={access.fontSize} onChange={(e) => setAccess((a) => ({ ...a, fontSize: +e.target.value }))} className="w-full accent-blue-600" />
+            <Field label={`Font size (${uiFontSize}px)`}>
+              <input type="range" min={12} max={20} value={uiFontSize} onChange={(e) => { const v = +e.target.value; setUiFontSize(v); setAccess((a) => ({ ...a, fontSize: v })); }} className="w-full accent-blue-600" />
             </Field>
             <Toggle label="High contrast mode" checked={access.contrast} onChange={(v) => setAccess((a) => ({ ...a, contrast: v }))} />
             <Toggle label="Reduce animations" checked={access.reduceMotion} onChange={(v) => setAccess((a) => ({ ...a, reduceMotion: v }))} />

@@ -647,15 +647,31 @@ export default function SmartHireApp() {
                     <p className="text-sm font-semibold text-slate-800">Notifications</p>
                     <button onClick={() => setNotifOpen(false)}><X size={14} className="text-slate-400" /></button>
                   </div>
-                  <div className="max-h-72 overflow-y-auto divide-y divide-slate-50">
-                    {NOTIFICATIONS.map((n, i) => {
+                  <div className="max-h-96 overflow-y-auto divide-y divide-slate-50">
+                    {notifItems.map((n) => {
                       const Icon = n.icon;
+                      const isInvite = n.type === "interview-invite";
                       return (
-                        <div key={i} className="px-4 py-3 flex gap-2.5 hover:bg-slate-50/60">
-                          <Icon size={15} className="text-blue-600 mt-0.5 shrink-0" />
-                          <div>
+                        <div key={n.id} className="px-4 py-3 flex gap-2.5 hover:bg-slate-50/60">
+                          <Icon size={15} className={`${isInvite ? "text-emerald-600" : "text-blue-600"} mt-0.5 shrink-0`} />
+                          <div className="flex-1 min-w-0">
                             <p className="text-xs text-slate-700">{n.text}</p>
                             <p className="text-[10px] text-slate-400 mt-0.5">{n.time}</p>
+                            {isInvite && (
+                              <div className="mt-1.5 flex items-center gap-2">
+                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">{n.day} · {n.time_}</span>
+                                {n.confirmed ? (
+                                  <span className="text-[10px] font-semibold text-emerald-600 flex items-center gap-1"><CheckCircle2 size={11} />Confirmed</span>
+                                ) : (
+                                  <button
+                                    onClick={() => confirmInterview(n.id)}
+                                    className="text-[10px] font-semibold bg-emerald-500 hover:bg-emerald-600 text-white px-2.5 py-1 rounded-md flex items-center gap-1"
+                                  >
+                                    <CheckCircle2 size={11} />Confirm
+                                  </button>
+                                )}
+                              </div>
+                            )}
                           </div>
                         </div>
                       );

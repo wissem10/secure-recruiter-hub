@@ -1667,6 +1667,95 @@ export default function SmartHireApp() {
           </div>
         );
       })()}
+
+      {scheduleFor && (
+        <div className="fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setScheduleFor(null)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="font-bold text-slate-900">Schedule Interview</h3>
+                <p className="text-xs text-slate-400 mt-0.5">Invite {scheduleFor.name} — they'll get a notification with a confirm button.</p>
+              </div>
+              <button onClick={() => setScheduleFor(null)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs font-medium text-slate-500 block mb-1">Date</label>
+                <input type="date" value={scheduleForm.day} onChange={(e) => setScheduleForm((s) => ({ ...s, day: e.target.value }))} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40" />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-500 block mb-1">Time</label>
+                <input type="time" value={scheduleForm.time} onChange={(e) => setScheduleForm((s) => ({ ...s, time: e.target.value }))} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40" />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button onClick={() => setScheduleFor(null)} className="text-sm font-medium text-slate-600 px-4 py-2.5 rounded-xl hover:bg-slate-50">Cancel</button>
+                <button
+                  onClick={() => {
+                    if (!scheduleForm.day || !scheduleForm.time) { showToast("Please pick a date and time"); return; }
+                    const d = new Date(scheduleForm.day);
+                    const day = d.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+                    scheduleInterviewFor(scheduleFor, day, scheduleForm.time);
+                    setScheduleFor(null);
+                  }}
+                  className="bg-blue-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl"
+                >Send invite</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {profileMissingOpen && (
+        <div className="fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setProfileMissingOpen(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-bold text-slate-900">Complete your profile</h3>
+              <button onClick={() => setProfileMissingOpen(false)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
+            </div>
+            <p className="text-xs text-slate-500 mb-3">Add these to reach 100% profile completion:</p>
+            <ul className="space-y-2">
+              {profileMissing.map((m, i) => (
+                <li key={i} className="flex items-center gap-2 border border-slate-100 rounded-xl px-3 py-2 text-sm text-slate-700">
+                  <AlertTriangle size={14} className="text-amber-500 shrink-0" />{m}
+                </li>
+              ))}
+            </ul>
+            <button onClick={() => setProfileMissingOpen(false)} className="mt-4 w-full bg-blue-600 text-white text-sm font-medium py-2.5 rounded-xl">Got it</button>
+          </div>
+        </div>
+      )}
+
+      {interviewsOpen && (
+        <div className="fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setInterviewsOpen(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="font-bold text-slate-900">Interview Calendar</h3>
+                <p className="text-xs text-slate-400 mt-0.5">All scheduled interviews</p>
+              </div>
+              <button onClick={() => setInterviewsOpen(false)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
+            </div>
+            {interviews.length === 0 ? (
+              <p className="text-sm text-slate-400 text-center py-8">No interviews scheduled yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {interviews.map((iv) => (
+                  <div key={iv.id} className="border border-slate-100 rounded-xl p-3 flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800">{iv.role}</p>
+                      <p className="text-xs text-slate-400">{iv.company}</p>
+                      <p className="text-xs text-slate-600 mt-1 flex items-center gap-1"><Clock size={12} />{iv.day} · {iv.time}</p>
+                    </div>
+                    <span className={`text-[10px] font-semibold px-2 py-1 rounded-full ${iv.confirmed ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600"}`}>
+                      {iv.confirmed ? "Confirmed" : "Pending"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

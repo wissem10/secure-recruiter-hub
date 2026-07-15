@@ -1158,7 +1158,7 @@ export default function SmartHireApp() {
                   </ul>
                   <div className="flex gap-2">
                     <button onClick={() => { setCandidateStatus(selectedCandidate.id, "Shortlisted"); showToast(`${selectedCandidate.name} shortlisted`); }} className="flex-1 bg-emerald-600 text-white text-xs font-medium py-2.5 rounded-xl">Shortlist Candidate</button>
-                    <button onClick={() => showToast(`Interview scheduled with ${selectedCandidate.name}`)} className="flex-1 bg-blue-600 text-white text-xs font-medium py-2.5 rounded-xl">Schedule Interview</button>
+                    <button onClick={() => { setScheduleFor(selectedCandidate); setScheduleForm({ day: "", time: "" }); }} className="flex-1 bg-blue-600 text-white text-xs font-medium py-2.5 rounded-xl">Schedule Interview</button>
                     <button onClick={() => { setCandidateStatus(selectedCandidate.id, "Rejected"); showToast(`${selectedCandidate.name} rejected`); }} className="flex-1 bg-red-50 text-red-600 text-xs font-medium py-2.5 rounded-xl">Reject</button>
                   </div>
                 </div>

@@ -584,8 +584,12 @@ export default function SmartHireApp() {
 
   /* -------------------------------- LAYOUT SHELL -------------------------------- */
 
+  const isDark = theme === "Dark";
   return (
-    <div className="min-h-[760px] w-full bg-slate-50 flex font-sans text-slate-800 relative">
+    <div
+      style={{ fontSize: `${uiFontSize}px` }}
+      className={`min-h-[760px] w-full flex font-sans relative transition-colors ${isDark ? "bg-slate-950 text-slate-100" : "bg-slate-50 text-slate-800"}`}
+    >
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
       {/* Sidebar */}
       <aside className="w-60 bg-slate-900 text-slate-300 flex flex-col shrink-0">

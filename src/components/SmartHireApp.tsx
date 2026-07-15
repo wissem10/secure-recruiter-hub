@@ -765,15 +765,28 @@ export default function SmartHireApp() {
             <div className="grid grid-cols-3 gap-5">
               <div className="col-span-1 space-y-4">
                 <h2 className="font-bold text-slate-900">My CVs</h2>
+                <input
+                  ref={cvFileInput}
+                  type="file"
+                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!f) return;
+                    if (!window.confirm(`Upload "${f.name}" from your computer as a new CV?`)) return;
+                    setUploading(true);
+                  }}
+                />
                 <div
-                  onClick={() => !uploading && setUploading(true)}
+                  onClick={() => { if (uploading) return; if (window.confirm("SmartHire needs to access a file from your computer to upload as your CV. Continue?")) cvFileInput.current?.click(); }}
                   className="border-2 border-dashed border-blue-200 bg-blue-50/40 rounded-2xl p-6 text-center cursor-pointer hover:bg-blue-50 transition-colors"
                 >
                   <Upload className="mx-auto text-blue-500 mb-2" size={22} />
-                  <p className="text-sm font-medium text-slate-700">Drag & drop your CV here</p>
+                  <p className="text-sm font-medium text-slate-700">Choose a file from your computer</p>
                   <p className="text-xs text-slate-400 mt-1">Supports PDF, DOCX and image files (JPG, PNG) · Max 10MB</p>
                   <button className="mt-3 text-xs bg-blue-600 text-white px-4 py-2 rounded-lg font-medium">
-                    {uploading ? "Uploading..." : "Upload CV"}
+                    {uploading ? "Uploading..." : "Browse files"}
                   </button>
                 </div>
                 {uploading && (

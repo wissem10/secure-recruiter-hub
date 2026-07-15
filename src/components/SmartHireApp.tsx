@@ -1596,7 +1596,7 @@ export default function SmartHireApp() {
           )}
 
           {view === "settings" && role === "candidate" && (
-            <CandidateSettings showToast={showToast} onLogout={logout} />
+            <CandidateSettings showToast={showToast} onLogout={logout} theme={theme} setTheme={setTheme} uiFontSize={uiFontSize} setUiFontSize={setUiFontSize} />
           )}
 
           {view === "settings" && role !== "candidate" && (

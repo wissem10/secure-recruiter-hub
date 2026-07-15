@@ -701,9 +701,13 @@ export default function SmartHireApp() {
                 <p className="text-sm text-slate-400">Keep your profile updated and apply to new opportunities.</p>
               </div>
               <div className="grid grid-cols-4 gap-4">
-                <StatCard label="Profile Completion" value="82%" icon={UserCog} />
+                <button onClick={() => setProfileMissingOpen(true)} className="text-left">
+                  <StatCard label="Profile Completion" value={`${100 - profileMissing.length * 4}%`} sub="Click to see what's missing" icon={UserCog} />
+                </button>
                 <StatCard label="Applications" value={applicationsState.length} sub={`+${applicationsState.filter(a=>a.status==="Applied").length} pending`} icon={ClipboardList} />
-                <StatCard label="Interviews Scheduled" value={applicationsState.filter((a) => a.status === "Interview").length} icon={Clock} />
+                <button onClick={() => setInterviewsOpen(true)} className="text-left">
+                  <StatCard label="Interviews Scheduled" value={interviews.length} sub="Open calendar" icon={Clock} />
+                </button>
                 <StatCard label="Resume Quality" value={`${activeCvDetails?.quality || 92}%`} sub="Well-structured" icon={FileCheck2} />
               </div>
               <div className="grid grid-cols-3 gap-4">

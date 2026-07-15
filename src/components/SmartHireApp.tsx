@@ -1839,7 +1839,7 @@ const SETTINGS_SECTIONS = [
   { id: "support", label: "Support", icon: MessageSquare },
 ];
 
-function CandidateSettings({ showToast, onLogout }) {
+function CandidateSettings({ showToast, onLogout, theme, setTheme, uiFontSize, setUiFontSize }) {
   const [section, setSection] = useState("account");
   const [profile, setProfile] = useState({
     avatar: "",

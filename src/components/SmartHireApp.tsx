@@ -836,20 +836,58 @@ export default function SmartHireApp() {
                   </div>
                   <ScoreRing value={activeCvDetails?.quality || 92} color="#16a34a" />
                 </div>
-                <p className="text-xs font-semibold text-slate-500 mb-3 uppercase tracking-wide">Extracted Information</p>
+                <p className="text-xs font-semibold text-slate-500 mb-3 uppercase tracking-wide flex items-center gap-1.5">Extracted Information <span className="normal-case text-[10px] font-medium text-slate-400">(locked — detected by AI)</span></p>
                 <div className="grid grid-cols-2 gap-4 text-sm mb-5">
-                  <div><p className="text-[11px] text-slate-400">Full Name</p><p className="font-medium text-slate-800">{activeCvDetails?.name}</p></div>
-                  <div><p className="text-[11px] text-slate-400">Email</p><p className="font-medium text-slate-800 flex items-center gap-1"><Mail size={12} />{activeCvDetails?.email}</p></div>
-                  <div><p className="text-[11px] text-slate-400">Phone</p><p className="font-medium text-slate-800 flex items-center gap-1"><Phone size={12} />{activeCvDetails?.phone}</p></div>
-                  <div><p className="text-[11px] text-slate-400">Experience</p><p className="font-medium text-slate-800">{activeCvDetails?.experience}</p></div>
-                  <div><p className="text-[11px] text-slate-400">Education</p><p className="font-medium text-slate-800">{activeCvDetails?.education}</p></div>
-                  <div><p className="text-[11px] text-slate-400">Skills</p><p className="font-medium text-slate-800">{activeCvDetails?.skills}</p></div>
+                  {[
+                    { k: "Full Name", v: activeCvDetails?.name },
+                    { k: "Email", v: activeCvDetails?.email },
+                    { k: "Phone", v: activeCvDetails?.phone },
+                    { k: "Experience", v: activeCvDetails?.experience },
+                    { k: "Education", v: activeCvDetails?.education },
+                    { k: "Skills", v: activeCvDetails?.skills },
+                  ].map((f) => (
+                    <div key={f.k}>
+                      <p className="text-[11px] text-slate-400">{f.k}</p>
+                      <input value={f.v || ""} readOnly disabled className="w-full bg-slate-50 text-slate-700 font-medium text-sm rounded-lg px-2.5 py-1.5 border border-slate-100 cursor-not-allowed" />
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs font-semibold text-slate-500 mb-3 uppercase tracking-wide">Your additions <span className="normal-case text-[10px] font-medium text-slate-400">(editable)</span></p>
+                <div className="space-y-3 mb-5">
+                  <div>
+                    <label className="text-[11px] text-slate-400 block mb-1">Professional summary</label>
+                    <textarea
+                      rows={3}
+                      value={cvCustom[selectedCvId]?.summary || ""}
+                      onChange={(e) => setCvCustom((c) => ({ ...c, [selectedCvId]: { ...c[selectedCvId], summary: e.target.value } }))}
+                      placeholder="Add a short summary a recruiter should see first…"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 resize-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-slate-400 block mb-1">Extra skills (not detected)</label>
+                    <input
+                      value={cvCustom[selectedCvId]?.extraSkills || ""}
+                      onChange={(e) => setCvCustom((c) => ({ ...c, [selectedCvId]: { ...c[selectedCvId], extraSkills: e.target.value } }))}
+                      placeholder="e.g. GraphQL, Terraform"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-slate-400 block mb-1">Certifications</label>
+                    <input
+                      value={cvCustom[selectedCvId]?.certs || ""}
+                      onChange={(e) => setCvCustom((c) => ({ ...c, [selectedCvId]: { ...c[selectedCvId], certs: e.target.value } }))}
+                      placeholder="e.g. AWS Solutions Architect, Scrum Master"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40"
+                    />
+                  </div>
                 </div>
                 <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 flex items-start gap-2 mb-4">
                   <AlertTriangle size={15} className="text-amber-500 mt-0.5" />
-                  <p className="text-xs text-amber-700">Suggestion: add 1–2 quantified achievements to your most recent role to improve resume confidence.</p>
+                  <p className="text-xs text-amber-700">Detected fields are locked to keep parity with what the AI sees. Use "Your additions" to enrich your profile.</p>
                 </div>
-                <button onClick={() => showToast("CV details updated")} className="bg-blue-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl">Update CV</button>
+                <button onClick={() => showToast("CV additions saved")} className="bg-blue-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl">Save changes</button>
               </div>
             </div>
           )}

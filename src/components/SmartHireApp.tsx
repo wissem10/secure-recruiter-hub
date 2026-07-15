@@ -333,6 +333,63 @@ export default function SmartHireApp() {
   }
   const [verifSubmitted, setVerifSubmitted] = useState(false);
 
+  // Global accessibility (instant apply)
+  const [theme, setTheme] = useState("Light");
+  const [uiFontSize, setUiFontSize] = useState(14);
+
+  // Notifications + interviews (shared across roles in this demo)
+  const [notifItems, setNotifItems] = useState(() =>
+    NOTIFICATIONS.map((n, i) => ({ id: i + 1, ...n, type: "info" }))
+  );
+  const [interviews, setInterviews] = useState([
+    { id: 1, company: "Tech Solutions Inc.", role: "Frontend Developer", day: "Jul 20, 2026", time: "10:00 AM", confirmed: true },
+  ]);
+  const [profileMissingOpen, setProfileMissingOpen] = useState(false);
+  const [interviewsOpen, setInterviewsOpen] = useState(false);
+  const [scheduleFor, setScheduleFor] = useState(null); // candidate object
+  const [scheduleForm, setScheduleForm] = useState({ day: "", time: "" });
+
+  const cvFileInput = useRef(null);
+  const [cvCustom, setCvCustom] = useState({}); // { cvId: { summary, extraSkills } }
+
+  function confirmInterview(notifId) {
+    setNotifItems((ns) => ns.map((n) => n.id === notifId ? { ...n, confirmed: true } : n));
+    const item = notifItems.find((n) => n.id === notifId);
+    if (item?.interviewId) {
+      setInterviews((is) => is.map((iv) => iv.id === item.interviewId ? { ...iv, confirmed: true } : iv));
+    }
+    showToast("Interview confirmed — added to your calendar");
+  }
+
+  function scheduleInterviewFor(candidate, day, time) {
+    const ivId = Date.now();
+    setInterviews((is) => [...is, { id: ivId, company: "Tech Solutions Inc.", role: candidate.role, day, time, confirmed: false, candidate: candidate.name }]);
+    setNotifItems((ns) => [{
+      id: ivId + 1,
+      icon: Clock,
+      text: `Interview invitation: ${candidate.role} on ${day} at ${time}`,
+      time: "Just now",
+      type: "interview-invite",
+      interviewId: ivId,
+      day, time_: time,
+      confirmed: false,
+    }, ...ns]);
+    showToast(`Interview invite sent to ${candidate.name}`);
+  }
+
+  // Compute profile missing items (for the dashboard modal)
+  const primaryCvId = 1;
+  const primaryDetails = CV_DETAILS_INIT[primaryCvId];
+  const profileMissing = useMemo(() => {
+    const m = [];
+    if (!primaryDetails?.skills?.includes("AWS")) m.push("Cloud certification (e.g. AWS)");
+    m.push("Profile photo");
+    m.push("Portfolio / GitHub link");
+    m.push("Cover letter template");
+    m.push("Language proficiency levels");
+    return m;
+  }, []);
+
   function showToast(msg) { setToast(msg); }
   useEffect(() => {
     if (!toast) return;

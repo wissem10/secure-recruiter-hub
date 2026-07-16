@@ -1072,20 +1072,24 @@ export default function SmartHireApp() {
                         <td className="px-5 py-3"><StatusPill status={j.status} /></td>
                         <td className="px-5 py-3 text-slate-400">{j.created}</td>
                         <td className="px-5 py-3">
-                          <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <button onClick={() => setEditJob({ ...j })} className="text-xs text-slate-600 font-medium hover:underline">Edit</button>
+                            <button onClick={() => duplicateJob(j.id)} className="text-xs text-slate-600 font-medium hover:underline">Duplicate</button>
                             {j.status !== "Closed" && (
                               <button onClick={() => toggleJobStatus(j.id)} className="text-xs text-blue-600 font-medium flex items-center gap-1">
                                 {j.status === "Active" ? <><PauseCircle size={13} />Pause</> : <><PlayCircle size={13} />Activate</>}
                               </button>
                             )}
-                            {j.status !== "Closed" && (
-                              <button
-                                onClick={() => closeJob(j.id)}
-                                className="text-xs text-red-600 font-medium flex items-center gap-1 hover:underline"
-                              >
+                            {j.status === "Closed" ? (
+                              <button onClick={() => reopenJob(j.id)} className="text-xs text-emerald-600 font-medium flex items-center gap-1 hover:underline">
+                                <PlayCircle size={13} />Reopen
+                              </button>
+                            ) : (
+                              <button onClick={() => closeJob(j.id)} className="text-xs text-red-600 font-medium flex items-center gap-1 hover:underline">
                                 <XCircle size={13} />Close
                               </button>
                             )}
+                            <button onClick={() => deleteJob(j.id)} className="text-xs text-red-500 font-medium hover:underline">Delete</button>
                           </div>
                         </td>
                       </tr>

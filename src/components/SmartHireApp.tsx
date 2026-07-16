@@ -274,6 +274,8 @@ const RECRUITER_NAV = [
   { id: "rec-dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "rec-jobs", label: "Job Postings", icon: Briefcase },
   { id: "rec-candidates", label: "Candidates", icon: Users },
+  { id: "rec-compare", label: "Compare Candidates", icon: SlidersHorizontal },
+  { id: "rec-messages", label: "Messages", icon: MessageSquare },
   { id: "rec-ranking", label: "Ranking Simulation", icon: SlidersHorizontal },
   { id: "rec-analytics", label: "Analytics", icon: BarChart2 },
   { id: "rec-verify", label: "Get Verified", icon: Shield },

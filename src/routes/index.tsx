@@ -10,11 +10,11 @@ export const Route = createFileRoute("/")({
         content:
           "SmartHire AI ranks candidates with explainable AI, verifies recruiters, and helps job seekers land better roles.",
       },
-      { property: "og:title", content: "SmartHire AI" },
+      { property: "og:title", content: "SmartHire AI — Intelligent Recruitment & Candidate Ranking" },
       {
         property: "og:description",
         content:
-          "Explainable candidate ranking, verified recruiters, and smart CV insights.",
+          "SmartHire AI ranks candidates with explainable AI, verifies recruiters, and helps job seekers land better roles.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

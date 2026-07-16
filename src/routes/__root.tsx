@@ -77,14 +77,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
+      { title: "SmartHire AI — Intelligent Recruitment & Candidate Ranking" },
+      { name: "description", content: "SmartHire AI ranks candidates with explainable AI, verifies recruiters, and helps job seekers land better roles." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { property: "og:title", content: "SmartHire AI — Intelligent Recruitment & Candidate Ranking" },
+      { property: "og:description", content: "SmartHire AI ranks candidates with explainable AI, verifies recruiters, and helps job seekers land better roles." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "SmartHire AI — Intelligent Recruitment & Candidate Ranking" },
+      { name: "twitter:description", content: "SmartHire AI ranks candidates with explainable AI, verifies recruiters, and helps job seekers land better roles." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/e3669202-c62c-4e8e-9a1a-c83ef028ce82" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/e3669202-c62c-4e8e-9a1a-c83ef028ce82" },
     ],
     links: [
       {

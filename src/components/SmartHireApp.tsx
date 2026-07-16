@@ -1164,13 +1164,15 @@ export default function SmartHireApp() {
                             <td className="px-5 py-3 font-semibold text-blue-600">{c.overall}%</td>
                             <td className="px-5 py-3"><StatusPill status={c.status} /></td>
                             <td className="px-5 py-3">
-                              <div className="flex items-center gap-3">
-                                <button
-                                  onClick={() => { setSelectedCandidateId(c.id); setView("rec-candidate-profile"); }}
-                                  className="text-xs text-blue-600 font-medium flex items-center gap-1"
-                                >
-                                  View Profile <ArrowRight size={12} />
-                                </button>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <label className="text-[11px] flex items-center gap-1 text-slate-500 cursor-pointer">
+                                  <input type="checkbox" className="accent-blue-600" checked={compareIds.includes(c.id)} onChange={() => toggleCompare(c.id)} />
+                                  Compare
+                                </label>
+                                <button onClick={() => { setSelectedCandidateId(c.id); setView("rec-candidate-profile"); }} className="text-xs text-blue-600 font-medium flex items-center gap-1">Profile <ArrowRight size={12} /></button>
+                                <button onClick={() => setExplainFor(c)} className="text-xs text-slate-600 font-medium hover:underline">Explain</button>
+                                <button onClick={() => { setScheduleFor(c); setScheduleForm({ day: "", time: "" }); }} className="text-xs text-indigo-600 font-medium">Interview</button>
+                                <button onClick={() => { const t = messageThreads.find((t) => t.name === c.name); if (t) { setActiveThreadId(t.id); } else { const nid = Date.now(); setMessageThreads((ts) => [...ts, { id: nid, name: c.name, msgs: [] }]); setActiveThreadId(nid); } setView("rec-messages"); }} className="text-xs text-slate-600 font-medium">Message</button>
                                 <button onClick={() => { setCandidateStatus(c.id, "Shortlisted"); showToast(`${c.name} shortlisted`); }} className="text-xs text-emerald-600 font-medium">Shortlist</button>
                                 <button onClick={() => { setCandidateStatus(c.id, "Rejected"); showToast(`${c.name} rejected & removed`); }} className="text-xs text-red-500 font-medium">Reject</button>
                               </div>

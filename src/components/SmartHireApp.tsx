@@ -1947,6 +1947,70 @@ export default function SmartHireApp() {
         </div>
       )}
 
+      {explainFor && (
+        <div className="fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setExplainFor(null)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="font-bold text-slate-900">Why {explainFor.name} scored {Math.round(explainFor.overall)}%</h3>
+                <p className="text-xs text-slate-400">Weighted breakdown across all criteria</p>
+              </div>
+              <button onClick={() => setExplainFor(null)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
+            </div>
+            <div className="space-y-3 mb-4">
+              {Object.entries(explainFor.scores).map(([k, v]) => (
+                <div key={k}>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="capitalize text-slate-600 font-medium">{k} <span className="text-slate-400">· weight {weights[k]}%</span></span>
+                    <span className="text-slate-800 font-semibold">{v}%</span>
+                  </div>
+                  <Bar1 value={v} />
+                </div>
+              ))}
+            </div>
+            <p className="text-xs font-semibold text-slate-500 uppercase mb-2">Reasoning</p>
+            <ul className="space-y-1.5">
+              {explainFor.explanation.map((e, i) => (
+                <li key={i} className="text-xs text-slate-600 flex items-start gap-2">
+                  <CheckCircle2 size={13} className="text-emerald-500 mt-0.5 shrink-0" />{e}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {editJob && (
+        <div className="fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setEditJob(null)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-bold text-slate-900">Edit Job Posting</h3>
+              <button onClick={() => setEditJob(null)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs font-medium text-slate-500 block mb-1">Job Title</label>
+                <input value={editJob.title} onChange={(e) => setEditJob({ ...editJob, title: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40" />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-500 block mb-1">Department</label>
+                <select value={editJob.dept} onChange={(e) => setEditJob({ ...editJob, dept: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 bg-white">
+                  {["Engineering", "Data Science", "Product", "Design", "Operations", "People", "Marketing"].map((d) => (<option key={d}>{d}</option>))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-500 block mb-1">Requirements (comma-separated)</label>
+                <textarea rows={3} value={(editJob.requirements || []).join(", ")} onChange={(e) => setEditJob({ ...editJob, requirements: e.target.value.split(",").map((r) => r.trim()).filter(Boolean) })} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 resize-none" />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button onClick={() => setEditJob(null)} className="text-sm font-medium text-slate-600 px-4 py-2.5 rounded-xl hover:bg-slate-50">Cancel</button>
+                <button onClick={saveEditedJob} className="bg-blue-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl">Save changes</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {profileMissingOpen && (
         <div className="fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setProfileMissingOpen(false)}>
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>

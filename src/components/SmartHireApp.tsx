@@ -1379,8 +1379,137 @@ export default function SmartHireApp() {
                   </ResponsiveContainer>
                 </div>
               </div>
+              <div className="grid grid-cols-2 gap-5">
+                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+                  <h3 className="font-semibold text-sm text-slate-800 mb-4">Hiring Funnel</h3>
+                  <div className="space-y-2">
+                    {[["Applied", 2140], ["Screened", 980], ["Interviewed", 310], ["Offered", 90], ["Hired", 62]].map(([label, val], i, arr) => (
+                      <div key={label} className="flex items-center gap-3">
+                        <span className="text-xs text-slate-500 w-20">{label}</span>
+                        <div className="flex-1 h-6 rounded-lg bg-blue-600" style={{ width: `${(val / arr[0][1]) * 100}%`, opacity: 1 - i * 0.14 }} />
+                        <span className="text-xs font-medium text-slate-700 w-10">{val}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+                  <h3 className="font-semibold text-sm text-slate-800 mb-4">Top Universities</h3>
+                  <div className="space-y-2">
+                    {[
+                      { u: "INSAT Tunis", pct: 22 },
+                      { u: "ENIT", pct: 18 },
+                      { u: "ESPRIT", pct: 15 },
+                      { u: "Université de Sfax", pct: 11 },
+                      { u: "INP-HB Yamoussoukro", pct: 9 },
+                    ].map((r) => (
+                      <div key={r.u}>
+                        <div className="flex justify-between text-xs mb-1"><span className="text-slate-600">{r.u}</span><span className="text-slate-800 font-semibold">{r.pct}%</span></div>
+                        <Bar1 value={r.pct * 3} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
           )}
+
+          {/* ---------------- COMPARE CANDIDATES ---------------- */}
+          {view === "rec-compare" && (() => {
+            const selected = rankedCandidates.filter((c) => compareIds.includes(c.id));
+            return (
+              <div className="space-y-4">
+                <div>
+                  <h2 className="font-bold text-slate-900">Compare Candidates</h2>
+                  <p className="text-xs text-slate-400 mt-0.5">Pick 2–4 candidates below, or from the Candidates view.</p>
+                </div>
+                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+                  <p className="text-[11px] font-semibold text-slate-500 uppercase mb-2">Select candidates</p>
+                  <div className="flex flex-wrap gap-2">
+                    {rankedCandidates.map((c) => (
+                      <button key={c.id} onClick={() => toggleCompare(c.id)} className={`text-xs px-3 py-1.5 rounded-lg border ${compareIds.includes(c.id) ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"}`}>{c.name}</button>
+                    ))}
+                    {compareIds.length > 0 && <button onClick={() => setCompareIds([])} className="text-xs text-red-500 font-medium ml-2">Clear</button>}
+                  </div>
+                </div>
+                {selected.length < 2 ? (
+                  <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 text-center text-sm text-slate-400">Select at least 2 candidates to see the side-by-side comparison.</div>
+                ) : (
+                  <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead className="bg-slate-50 text-slate-400 text-xs uppercase">
+                        <tr>
+                          <th className="text-left px-4 py-3 font-medium">Criteria</th>
+                          {selected.map((c) => (<th key={c.id} className="text-left px-4 py-3 font-medium text-slate-700">{c.name}</th>))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-50">
+                        {[
+                          ["AI Match", (c) => `${c.overall}%`],
+                          ["Skills", (c) => `${c.scores.skills}%`],
+                          ["Experience", (c) => `${c.experience} yrs`],
+                          ["Relevant Exp.", (c) => `${c.relevant} yrs`],
+                          ["Education", (c) => `${c.scores.education}%`],
+                          ["Certifications", (c) => `${c.scores.certifications}%`],
+                          ["Languages", (c) => `${c.scores.languages}%`],
+                          ["Career Growth", (c) => `${c.growth}/100`],
+                          ["Missing Skills", (c) => c.skillGap.filter((s) => s.status === "missing").map((s) => s.skill).join(", ") || "—"],
+                          ["Status", (c) => c.status],
+                        ].map(([label, fn]) => (
+                          <tr key={label}>
+                            <td className="px-4 py-3 text-slate-500 font-medium">{label}</td>
+                            {selected.map((c) => (<td key={c.id} className="px-4 py-3 text-slate-800">{fn(c)}</td>))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* ---------------- MESSAGES ---------------- */}
+          {view === "rec-messages" && (() => {
+            const thread = messageThreads.find((t) => t.id === activeThreadId) || messageThreads[0];
+            return (
+              <div className="grid grid-cols-3 gap-5 h-[70vh]">
+                <div className="col-span-1 bg-white rounded-2xl border border-slate-100 shadow-sm p-2 overflow-y-auto">
+                  <p className="text-[11px] font-semibold text-slate-500 uppercase px-3 py-2">Conversations</p>
+                  {messageThreads.map((t) => {
+                    const last = t.msgs[t.msgs.length - 1];
+                    return (
+                      <button key={t.id} onClick={() => setActiveThreadId(t.id)} className={`w-full text-left px-3 py-2.5 rounded-xl mb-1 ${t.id === activeThreadId ? "bg-blue-50 border border-blue-200" : "hover:bg-slate-50 border border-transparent"}`}>
+                        <p className="text-sm font-medium text-slate-800">{t.name}</p>
+                        <p className="text-[11px] text-slate-400 truncate">{last ? `${last.from === "me" ? "You: " : ""}${last.text}` : "No messages yet"}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm flex flex-col">
+                  <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold flex items-center justify-center">{thread ? initials(thread.name) : "?"}</div>
+                      <p className="font-semibold text-sm text-slate-800">{thread?.name}</p>
+                    </div>
+                    <button onClick={() => showToast("Interview invitation sent")} className="text-xs bg-blue-600 text-white px-3 py-1.5 rounded-lg">Send interview invite</button>
+                  </div>
+                  <div className="flex-1 overflow-y-auto p-5 space-y-2">
+                    {thread?.msgs.length === 0 && <p className="text-xs text-slate-400 text-center">No messages yet — say hi.</p>}
+                    {thread?.msgs.map((m, i) => (
+                      <div key={i} className={`max-w-[70%] px-3 py-2 rounded-2xl text-sm ${m.from === "me" ? "ml-auto bg-blue-600 text-white" : "bg-slate-100 text-slate-800"}`}>
+                        <p>{m.text}</p>
+                        <p className={`text-[10px] mt-0.5 ${m.from === "me" ? "text-blue-100" : "text-slate-400"}`}>{m.time}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="p-3 border-t border-slate-100 flex items-center gap-2">
+                    <input value={messageDraft} onChange={(e) => setMessageDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") sendMessage(); }} placeholder="Type a message…" className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40" />
+                    <button onClick={sendMessage} className="bg-blue-600 text-white text-xs font-medium px-4 py-2 rounded-xl">Send</button>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {view === "rec-verify" && (
             <div className="max-w-2xl">

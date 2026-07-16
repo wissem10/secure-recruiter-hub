@@ -533,6 +533,45 @@ export default function SmartHireApp() {
     showToast(`${job.title} posted — AI will match on: ${reqs.slice(0, 3).join(", ")}${reqs.length > 3 ? "…" : ""}`);
   }
 
+  function duplicateJob(id) {
+    const src = jobsState.find((j) => j.id === id);
+    if (!src) return;
+    const newId = Math.max(0, ...jobsState.map((j) => j.id)) + 1;
+    const copy = { ...src, id: newId, title: `${src.title} (Copy)`, applicants: 0, status: "Active", created: "Today" };
+    setJobsState((js) => [copy, ...js]);
+    showToast(`${src.title} duplicated`);
+  }
+  function deleteJob(id) {
+    const j = jobsState.find((x) => x.id === id);
+    if (!j) return;
+    if (!window.confirm(`Delete "${j.title}"? This cannot be undone.`)) return;
+    setJobsState((js) => js.filter((x) => x.id !== id));
+    showToast(`${j.title} deleted`);
+  }
+  function reopenJob(id) {
+    setJobsState((js) => js.map((j) => (j.id === id ? { ...j, status: "Active" } : j)));
+    showToast("Job reopened");
+  }
+  function saveEditedJob() {
+    if (!editJob) return;
+    setJobsState((js) => js.map((j) => (j.id === editJob.id ? { ...editJob } : j)));
+    setEditJob(null);
+    showToast("Job updated");
+  }
+  function toggleCompare(id) {
+    setCompareIds((ids) => {
+      if (ids.includes(id)) return ids.filter((x) => x !== id);
+      if (ids.length >= 4) { showToast("You can compare up to 4 candidates"); return ids; }
+      return [...ids, id];
+    });
+  }
+  function sendMessage() {
+    const text = messageDraft.trim();
+    if (!text) return;
+    setMessageThreads((ts) => ts.map((t) => t.id === activeThreadId ? { ...t, msgs: [...t.msgs, { from: "me", text, time: "Now" }] } : t));
+    setMessageDraft("");
+  }
+
   function toggleUserStatus(name) {
     setUsersState((us) => us.map((u) => u.name === name ? { ...u, accountStatus: u.accountStatus === "Active" ? "Suspended" : "Active" } : u));
     showToast("Account status updated");

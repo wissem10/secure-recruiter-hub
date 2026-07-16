@@ -354,6 +354,19 @@ export default function SmartHireApp() {
   const cvFileInput = useRef(null);
   const [cvCustom, setCvCustom] = useState({}); // { cvId: { summary, extraSkills } }
 
+  // Recruiter-added state
+  const [editJob, setEditJob] = useState(null); // job being edited
+  const [explainFor, setExplainFor] = useState(null); // candidate for Explain Score modal
+  const [compareIds, setCompareIds] = useState([]); // candidate ids for comparison
+  const [messageThreads, setMessageThreads] = useState([
+    { id: 1, name: "Amina Ben Ali", msgs: [{ from: "them", text: "Hi, thanks for reaching out!", time: "09:12" }, { from: "me", text: "Are you available for a call this week?", time: "09:14" }] },
+    { id: 2, name: "David Koffi", msgs: [{ from: "me", text: "We'd love to schedule an interview.", time: "Yesterday" }] },
+    { id: 3, name: "Sara Trabelsi", msgs: [{ from: "them", text: "Attached is my updated CV.", time: "Mon" }] },
+  ]);
+  const [activeThreadId, setActiveThreadId] = useState(1);
+  const [messageDraft, setMessageDraft] = useState("");
+
+
   function confirmInterview(notifId) {
     setNotifItems((ns) => ns.map((n) => n.id === notifId ? { ...n, confirmed: true } : n));
     const item = notifItems.find((n) => n.id === notifId);

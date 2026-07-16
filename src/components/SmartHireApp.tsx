@@ -274,6 +274,8 @@ const RECRUITER_NAV = [
   { id: "rec-dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "rec-jobs", label: "Job Postings", icon: Briefcase },
   { id: "rec-candidates", label: "Candidates", icon: Users },
+  { id: "rec-compare", label: "Compare Candidates", icon: SlidersHorizontal },
+  { id: "rec-messages", label: "Messages", icon: MessageSquare },
   { id: "rec-ranking", label: "Ranking Simulation", icon: SlidersHorizontal },
   { id: "rec-analytics", label: "Analytics", icon: BarChart2 },
   { id: "rec-verify", label: "Get Verified", icon: Shield },
@@ -351,6 +353,19 @@ export default function SmartHireApp() {
 
   const cvFileInput = useRef(null);
   const [cvCustom, setCvCustom] = useState({}); // { cvId: { summary, extraSkills } }
+
+  // Recruiter-added state
+  const [editJob, setEditJob] = useState(null); // job being edited
+  const [explainFor, setExplainFor] = useState(null); // candidate for Explain Score modal
+  const [compareIds, setCompareIds] = useState([]); // candidate ids for comparison
+  const [messageThreads, setMessageThreads] = useState([
+    { id: 1, name: "Amina Ben Ali", msgs: [{ from: "them", text: "Hi, thanks for reaching out!", time: "09:12" }, { from: "me", text: "Are you available for a call this week?", time: "09:14" }] },
+    { id: 2, name: "David Koffi", msgs: [{ from: "me", text: "We'd love to schedule an interview.", time: "Yesterday" }] },
+    { id: 3, name: "Sara Trabelsi", msgs: [{ from: "them", text: "Attached is my updated CV.", time: "Mon" }] },
+  ]);
+  const [activeThreadId, setActiveThreadId] = useState(1);
+  const [messageDraft, setMessageDraft] = useState("");
+
 
   function confirmInterview(notifId) {
     setNotifItems((ns) => ns.map((n) => n.id === notifId ? { ...n, confirmed: true } : n));
@@ -516,6 +531,45 @@ export default function SmartHireApp() {
     setCreateJobOpen(false);
     setNewJob({ title: "", dept: "Engineering", requirements: "" });
     showToast(`${job.title} posted — AI will match on: ${reqs.slice(0, 3).join(", ")}${reqs.length > 3 ? "…" : ""}`);
+  }
+
+  function duplicateJob(id) {
+    const src = jobsState.find((j) => j.id === id);
+    if (!src) return;
+    const newId = Math.max(0, ...jobsState.map((j) => j.id)) + 1;
+    const copy = { ...src, id: newId, title: `${src.title} (Copy)`, applicants: 0, status: "Active", created: "Today" };
+    setJobsState((js) => [copy, ...js]);
+    showToast(`${src.title} duplicated`);
+  }
+  function deleteJob(id) {
+    const j = jobsState.find((x) => x.id === id);
+    if (!j) return;
+    if (!window.confirm(`Delete "${j.title}"? This cannot be undone.`)) return;
+    setJobsState((js) => js.filter((x) => x.id !== id));
+    showToast(`${j.title} deleted`);
+  }
+  function reopenJob(id) {
+    setJobsState((js) => js.map((j) => (j.id === id ? { ...j, status: "Active" } : j)));
+    showToast("Job reopened");
+  }
+  function saveEditedJob() {
+    if (!editJob) return;
+    setJobsState((js) => js.map((j) => (j.id === editJob.id ? { ...editJob } : j)));
+    setEditJob(null);
+    showToast("Job updated");
+  }
+  function toggleCompare(id) {
+    setCompareIds((ids) => {
+      if (ids.includes(id)) return ids.filter((x) => x !== id);
+      if (ids.length >= 4) { showToast("You can compare up to 4 candidates"); return ids; }
+      return [...ids, id];
+    });
+  }
+  function sendMessage() {
+    const text = messageDraft.trim();
+    if (!text) return;
+    setMessageThreads((ts) => ts.map((t) => t.id === activeThreadId ? { ...t, msgs: [...t.msgs, { from: "me", text, time: "Now" }] } : t));
+    setMessageDraft("");
   }
 
   function toggleUserStatus(name) {
@@ -942,11 +996,13 @@ export default function SmartHireApp() {
                   <p className="text-sm text-slate-400">Tech Solutions Inc. · Software Development & IT Services</p>
                 </div>
               </div>
-              <div className="grid grid-cols-4 gap-4">
-                <StatCard label="Total Applicants" value="2,140" icon={Users} />
-                <StatCard label="Avg. Time-to-Hire" value="18 days" icon={Clock} />
-                <StatCard label="Hired This Quarter" value="62" icon={CheckCircle2} />
-                <StatCard label="Top-University Candidates" value="63%" icon={TrendingUp} />
+              <div className="grid grid-cols-3 gap-4">
+                <StatCard label="Active Job Posts" value={jobsState.filter((j) => j.status === "Active").length} icon={Briefcase} />
+                <StatCard label="Total Candidates" value={candidatesState.length + Object.values(jobApplicants).reduce((n, l) => n + l.length, 0)} icon={Users} />
+                <StatCard label="New Applications" value={candidatesState.filter((c) => c.status === "New").length + 8} sub="This week" icon={ClipboardList} />
+                <StatCard label="Interviews Scheduled" value={interviews.length} icon={Clock} />
+                <StatCard label="Hiring Progress" value="62 / 120" sub="52% of quarter goal" icon={CheckCircle2} />
+                <StatCard label="Verification Status" value={recruiterVerified ? "Verified" : "Pending"} sub={recruiterVerified ? "Trusted recruiter" : "Awaiting admin review"} icon={Shield} />
               </div>
               <div className="grid grid-cols-2 gap-5">
                 <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
@@ -1016,20 +1072,24 @@ export default function SmartHireApp() {
                         <td className="px-5 py-3"><StatusPill status={j.status} /></td>
                         <td className="px-5 py-3 text-slate-400">{j.created}</td>
                         <td className="px-5 py-3">
-                          <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <button onClick={() => setEditJob({ ...j })} className="text-xs text-slate-600 font-medium hover:underline">Edit</button>
+                            <button onClick={() => duplicateJob(j.id)} className="text-xs text-slate-600 font-medium hover:underline">Duplicate</button>
                             {j.status !== "Closed" && (
                               <button onClick={() => toggleJobStatus(j.id)} className="text-xs text-blue-600 font-medium flex items-center gap-1">
                                 {j.status === "Active" ? <><PauseCircle size={13} />Pause</> : <><PlayCircle size={13} />Activate</>}
                               </button>
                             )}
-                            {j.status !== "Closed" && (
-                              <button
-                                onClick={() => closeJob(j.id)}
-                                className="text-xs text-red-600 font-medium flex items-center gap-1 hover:underline"
-                              >
+                            {j.status === "Closed" ? (
+                              <button onClick={() => reopenJob(j.id)} className="text-xs text-emerald-600 font-medium flex items-center gap-1 hover:underline">
+                                <PlayCircle size={13} />Reopen
+                              </button>
+                            ) : (
+                              <button onClick={() => closeJob(j.id)} className="text-xs text-red-600 font-medium flex items-center gap-1 hover:underline">
                                 <XCircle size={13} />Close
                               </button>
                             )}
+                            <button onClick={() => deleteJob(j.id)} className="text-xs text-red-500 font-medium hover:underline">Delete</button>
                           </div>
                         </td>
                       </tr>
@@ -1104,13 +1164,15 @@ export default function SmartHireApp() {
                             <td className="px-5 py-3 font-semibold text-blue-600">{c.overall}%</td>
                             <td className="px-5 py-3"><StatusPill status={c.status} /></td>
                             <td className="px-5 py-3">
-                              <div className="flex items-center gap-3">
-                                <button
-                                  onClick={() => { setSelectedCandidateId(c.id); setView("rec-candidate-profile"); }}
-                                  className="text-xs text-blue-600 font-medium flex items-center gap-1"
-                                >
-                                  View Profile <ArrowRight size={12} />
-                                </button>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <label className="text-[11px] flex items-center gap-1 text-slate-500 cursor-pointer">
+                                  <input type="checkbox" className="accent-blue-600" checked={compareIds.includes(c.id)} onChange={() => toggleCompare(c.id)} />
+                                  Compare
+                                </label>
+                                <button onClick={() => { setSelectedCandidateId(c.id); setView("rec-candidate-profile"); }} className="text-xs text-blue-600 font-medium flex items-center gap-1">Profile <ArrowRight size={12} /></button>
+                                <button onClick={() => setExplainFor(c)} className="text-xs text-slate-600 font-medium hover:underline">Explain</button>
+                                <button onClick={() => { setScheduleFor(c); setScheduleForm({ day: "", time: "" }); }} className="text-xs text-indigo-600 font-medium">Interview</button>
+                                <button onClick={() => { const t = messageThreads.find((t) => t.name === c.name); if (t) { setActiveThreadId(t.id); } else { const nid = Date.now(); setMessageThreads((ts) => [...ts, { id: nid, name: c.name, msgs: [] }]); setActiveThreadId(nid); } setView("rec-messages"); }} className="text-xs text-slate-600 font-medium">Message</button>
                                 <button onClick={() => { setCandidateStatus(c.id, "Shortlisted"); showToast(`${c.name} shortlisted`); }} className="text-xs text-emerald-600 font-medium">Shortlist</button>
                                 <button onClick={() => { setCandidateStatus(c.id, "Rejected"); showToast(`${c.name} rejected & removed`); }} className="text-xs text-red-500 font-medium">Reject</button>
                               </div>
@@ -1317,8 +1379,137 @@ export default function SmartHireApp() {
                   </ResponsiveContainer>
                 </div>
               </div>
+              <div className="grid grid-cols-2 gap-5">
+                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+                  <h3 className="font-semibold text-sm text-slate-800 mb-4">Hiring Funnel</h3>
+                  <div className="space-y-2">
+                    {[["Applied", 2140], ["Screened", 980], ["Interviewed", 310], ["Offered", 90], ["Hired", 62]].map(([label, val], i, arr) => (
+                      <div key={label} className="flex items-center gap-3">
+                        <span className="text-xs text-slate-500 w-20">{label}</span>
+                        <div className="flex-1 h-6 rounded-lg bg-blue-600" style={{ width: `${(val / arr[0][1]) * 100}%`, opacity: 1 - i * 0.14 }} />
+                        <span className="text-xs font-medium text-slate-700 w-10">{val}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+                  <h3 className="font-semibold text-sm text-slate-800 mb-4">Top Universities</h3>
+                  <div className="space-y-2">
+                    {[
+                      { u: "INSAT Tunis", pct: 22 },
+                      { u: "ENIT", pct: 18 },
+                      { u: "ESPRIT", pct: 15 },
+                      { u: "Université de Sfax", pct: 11 },
+                      { u: "INP-HB Yamoussoukro", pct: 9 },
+                    ].map((r) => (
+                      <div key={r.u}>
+                        <div className="flex justify-between text-xs mb-1"><span className="text-slate-600">{r.u}</span><span className="text-slate-800 font-semibold">{r.pct}%</span></div>
+                        <Bar1 value={r.pct * 3} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
           )}
+
+          {/* ---------------- COMPARE CANDIDATES ---------------- */}
+          {view === "rec-compare" && (() => {
+            const selected = rankedCandidates.filter((c) => compareIds.includes(c.id));
+            return (
+              <div className="space-y-4">
+                <div>
+                  <h2 className="font-bold text-slate-900">Compare Candidates</h2>
+                  <p className="text-xs text-slate-400 mt-0.5">Pick 2–4 candidates below, or from the Candidates view.</p>
+                </div>
+                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+                  <p className="text-[11px] font-semibold text-slate-500 uppercase mb-2">Select candidates</p>
+                  <div className="flex flex-wrap gap-2">
+                    {rankedCandidates.map((c) => (
+                      <button key={c.id} onClick={() => toggleCompare(c.id)} className={`text-xs px-3 py-1.5 rounded-lg border ${compareIds.includes(c.id) ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"}`}>{c.name}</button>
+                    ))}
+                    {compareIds.length > 0 && <button onClick={() => setCompareIds([])} className="text-xs text-red-500 font-medium ml-2">Clear</button>}
+                  </div>
+                </div>
+                {selected.length < 2 ? (
+                  <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 text-center text-sm text-slate-400">Select at least 2 candidates to see the side-by-side comparison.</div>
+                ) : (
+                  <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead className="bg-slate-50 text-slate-400 text-xs uppercase">
+                        <tr>
+                          <th className="text-left px-4 py-3 font-medium">Criteria</th>
+                          {selected.map((c) => (<th key={c.id} className="text-left px-4 py-3 font-medium text-slate-700">{c.name}</th>))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-50">
+                        {[
+                          ["AI Match", (c) => `${c.overall}%`],
+                          ["Skills", (c) => `${c.scores.skills}%`],
+                          ["Experience", (c) => `${c.experience} yrs`],
+                          ["Relevant Exp.", (c) => `${c.relevant} yrs`],
+                          ["Education", (c) => `${c.scores.education}%`],
+                          ["Certifications", (c) => `${c.scores.certifications}%`],
+                          ["Languages", (c) => `${c.scores.languages}%`],
+                          ["Career Growth", (c) => `${c.growth}/100`],
+                          ["Missing Skills", (c) => c.skillGap.filter((s) => s.status === "missing").map((s) => s.skill).join(", ") || "—"],
+                          ["Status", (c) => c.status],
+                        ].map(([label, fn]) => (
+                          <tr key={label}>
+                            <td className="px-4 py-3 text-slate-500 font-medium">{label}</td>
+                            {selected.map((c) => (<td key={c.id} className="px-4 py-3 text-slate-800">{fn(c)}</td>))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* ---------------- MESSAGES ---------------- */}
+          {view === "rec-messages" && (() => {
+            const thread = messageThreads.find((t) => t.id === activeThreadId) || messageThreads[0];
+            return (
+              <div className="grid grid-cols-3 gap-5 h-[70vh]">
+                <div className="col-span-1 bg-white rounded-2xl border border-slate-100 shadow-sm p-2 overflow-y-auto">
+                  <p className="text-[11px] font-semibold text-slate-500 uppercase px-3 py-2">Conversations</p>
+                  {messageThreads.map((t) => {
+                    const last = t.msgs[t.msgs.length - 1];
+                    return (
+                      <button key={t.id} onClick={() => setActiveThreadId(t.id)} className={`w-full text-left px-3 py-2.5 rounded-xl mb-1 ${t.id === activeThreadId ? "bg-blue-50 border border-blue-200" : "hover:bg-slate-50 border border-transparent"}`}>
+                        <p className="text-sm font-medium text-slate-800">{t.name}</p>
+                        <p className="text-[11px] text-slate-400 truncate">{last ? `${last.from === "me" ? "You: " : ""}${last.text}` : "No messages yet"}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm flex flex-col">
+                  <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold flex items-center justify-center">{thread ? initials(thread.name) : "?"}</div>
+                      <p className="font-semibold text-sm text-slate-800">{thread?.name}</p>
+                    </div>
+                    <button onClick={() => showToast("Interview invitation sent")} className="text-xs bg-blue-600 text-white px-3 py-1.5 rounded-lg">Send interview invite</button>
+                  </div>
+                  <div className="flex-1 overflow-y-auto p-5 space-y-2">
+                    {thread?.msgs.length === 0 && <p className="text-xs text-slate-400 text-center">No messages yet — say hi.</p>}
+                    {thread?.msgs.map((m, i) => (
+                      <div key={i} className={`max-w-[70%] px-3 py-2 rounded-2xl text-sm ${m.from === "me" ? "ml-auto bg-blue-600 text-white" : "bg-slate-100 text-slate-800"}`}>
+                        <p>{m.text}</p>
+                        <p className={`text-[10px] mt-0.5 ${m.from === "me" ? "text-blue-100" : "text-slate-400"}`}>{m.time}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="p-3 border-t border-slate-100 flex items-center gap-2">
+                    <input value={messageDraft} onChange={(e) => setMessageDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") sendMessage(); }} placeholder="Type a message…" className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40" />
+                    <button onClick={sendMessage} className="bg-blue-600 text-white text-xs font-medium px-4 py-2 rounded-xl">Send</button>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {view === "rec-verify" && (
             <div className="max-w-2xl">
@@ -1750,6 +1941,70 @@ export default function SmartHireApp() {
                   }}
                   className="bg-blue-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl"
                 >Send invite</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {explainFor && (
+        <div className="fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setExplainFor(null)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="font-bold text-slate-900">Why {explainFor.name} scored {Math.round(explainFor.overall)}%</h3>
+                <p className="text-xs text-slate-400">Weighted breakdown across all criteria</p>
+              </div>
+              <button onClick={() => setExplainFor(null)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
+            </div>
+            <div className="space-y-3 mb-4">
+              {Object.entries(explainFor.scores).map(([k, v]) => (
+                <div key={k}>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="capitalize text-slate-600 font-medium">{k} <span className="text-slate-400">· weight {weights[k]}%</span></span>
+                    <span className="text-slate-800 font-semibold">{v}%</span>
+                  </div>
+                  <Bar1 value={v} />
+                </div>
+              ))}
+            </div>
+            <p className="text-xs font-semibold text-slate-500 uppercase mb-2">Reasoning</p>
+            <ul className="space-y-1.5">
+              {explainFor.explanation.map((e, i) => (
+                <li key={i} className="text-xs text-slate-600 flex items-start gap-2">
+                  <CheckCircle2 size={13} className="text-emerald-500 mt-0.5 shrink-0" />{e}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {editJob && (
+        <div className="fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setEditJob(null)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-bold text-slate-900">Edit Job Posting</h3>
+              <button onClick={() => setEditJob(null)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs font-medium text-slate-500 block mb-1">Job Title</label>
+                <input value={editJob.title} onChange={(e) => setEditJob({ ...editJob, title: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40" />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-500 block mb-1">Department</label>
+                <select value={editJob.dept} onChange={(e) => setEditJob({ ...editJob, dept: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 bg-white">
+                  {["Engineering", "Data Science", "Product", "Design", "Operations", "People", "Marketing"].map((d) => (<option key={d}>{d}</option>))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-500 block mb-1">Requirements (comma-separated)</label>
+                <textarea rows={3} value={(editJob.requirements || []).join(", ")} onChange={(e) => setEditJob({ ...editJob, requirements: e.target.value.split(",").map((r) => r.trim()).filter(Boolean) })} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 resize-none" />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button onClick={() => setEditJob(null)} className="text-sm font-medium text-slate-600 px-4 py-2.5 rounded-xl hover:bg-slate-50">Cancel</button>
+                <button onClick={saveEditedJob} className="bg-blue-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl">Save changes</button>
               </div>
             </div>
           </div>

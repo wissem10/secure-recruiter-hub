@@ -996,11 +996,13 @@ export default function SmartHireApp() {
                   <p className="text-sm text-slate-400">Tech Solutions Inc. · Software Development & IT Services</p>
                 </div>
               </div>
-              <div className="grid grid-cols-4 gap-4">
-                <StatCard label="Total Applicants" value="2,140" icon={Users} />
-                <StatCard label="Avg. Time-to-Hire" value="18 days" icon={Clock} />
-                <StatCard label="Hired This Quarter" value="62" icon={CheckCircle2} />
-                <StatCard label="Top-University Candidates" value="63%" icon={TrendingUp} />
+              <div className="grid grid-cols-3 gap-4">
+                <StatCard label="Active Job Posts" value={jobsState.filter((j) => j.status === "Active").length} icon={Briefcase} />
+                <StatCard label="Total Candidates" value={candidatesState.length + Object.values(jobApplicants).reduce((n, l) => n + l.length, 0)} icon={Users} />
+                <StatCard label="New Applications" value={candidatesState.filter((c) => c.status === "New").length + 8} sub="This week" icon={ClipboardList} />
+                <StatCard label="Interviews Scheduled" value={interviews.length} icon={Clock} />
+                <StatCard label="Hiring Progress" value="62 / 120" sub="52% of quarter goal" icon={CheckCircle2} />
+                <StatCard label="Verification Status" value={recruiterVerified ? "Verified" : "Pending"} sub={recruiterVerified ? "Trusted recruiter" : "Awaiting admin review"} icon={Shield} />
               </div>
               <div className="grid grid-cols-2 gap-5">
                 <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">

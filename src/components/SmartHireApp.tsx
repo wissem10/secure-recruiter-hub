@@ -436,11 +436,25 @@ export default function SmartHireApp() {
     setRole(r);
     setView(r === "candidate" ? "cand-dashboard" : r === "recruiter" ? "rec-dashboard" : "admin-dashboard");
   }
+  function submitSignup() {
+    const s = signupData;
+    if (!s.firstName.trim() || !s.lastName.trim()) { showToast("Please enter your full name"); return; }
+    if (!/^\S+@\S+\.\S+$/.test(s.email)) { showToast("Please enter a valid email"); return; }
+    if (s.password.length < 6) { showToast("Password must be at least 6 characters"); return; }
+    if (s.password !== s.confirmPassword) { showToast("Passwords do not match"); return; }
+    if (s.role === "recruiter" && !s.company.trim()) { showToast("Company name is required for recruiters"); return; }
+    if (!s.agree) { showToast("Please accept the Terms & Privacy Policy"); return; }
+    showToast(`Welcome, ${s.firstName}! Your ${s.role} account is ready.`);
+    login(s.role);
+    setAuthMode("signin");
+  }
   function logout() {
     setRole(null);
     setView(null);
     setSearchTerm("");
+    setAuthMode("signin");
   }
+
 
   const rankedCandidates = useMemo(() => {
     const totalW = weights.skills + weights.experience + weights.education + weights.certifications + weights.languages || 1;

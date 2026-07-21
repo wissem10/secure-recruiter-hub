@@ -298,6 +298,9 @@ export default function SmartHireApp() {
   const [toast, setToast] = useState(null);
   const [notifOpen, setNotifOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [authMode, setAuthMode] = useState("signin"); // "signin" | "signup"
+  const [signupData, setSignupData] = useState({ role: "candidate", firstName: "", lastName: "", email: "", phone: "", password: "", confirmPassword: "", company: "", jobTitle: "", location: "", agree: false });
+
 
   const [candidatesState, setCandidatesState] = useState(CANDIDATES_INIT);
   const [jobsState, setJobsState] = useState(JOBS_INIT);

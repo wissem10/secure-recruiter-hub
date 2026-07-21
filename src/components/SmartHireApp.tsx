@@ -621,33 +621,129 @@ export default function SmartHireApp() {
               <div><span className="text-white font-semibold text-lg block">18d</span>Avg. hire time</div>
             </div>
           </div>
-          <div className="p-10 flex flex-col justify-center">
-            <h2 className="text-xl font-bold text-slate-900 mb-1">Welcome back</h2>
-            <p className="text-sm text-slate-400 mb-6">Sign in to continue to SmartHire AI</p>
-            <label className="text-xs font-medium text-slate-500 mb-1 block">Email address</label>
-            <input placeholder="you@company.com" className="w-full mb-4 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500" />
-            <label className="text-xs font-medium text-slate-500 mb-1 block">Password</label>
-            <input type="password" placeholder="••••••••••" className="w-full mb-2 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500" />
-            <div className="flex justify-end mb-6">
-              <button onClick={() => showToast("Password reset link sent to your email")} className="text-xs text-blue-600 font-medium hover:underline">Forgot password?</button>
-            </div>
-            <p className="text-xs font-medium text-slate-500 mb-2">Continue as</p>
-            <div className="grid grid-cols-3 gap-2 mb-2">
-              <button onClick={() => login("candidate")} className="rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50 transition-colors py-2.5 text-xs font-semibold text-slate-700 flex flex-col items-center gap-1">
-                <Users size={16} className="text-blue-600" /> Candidate
-              </button>
-              <button onClick={() => login("recruiter")} className="rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50 transition-colors py-2.5 text-xs font-semibold text-slate-700 flex flex-col items-center gap-1">
-                <Briefcase size={16} className="text-blue-600" /> Recruiter
-              </button>
-              <button onClick={() => login("admin")} className="rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50 transition-colors py-2.5 text-xs font-semibold text-slate-700 flex flex-col items-center gap-1">
-                <Shield size={16} className="text-blue-600" /> Admin
-              </button>
-            </div>
-            <p className="text-xs text-slate-400 text-center mt-4">
-              Don't have an account?{" "}
-              <button onClick={() => showToast("Redirecting to sign up...")} className="text-blue-600 font-medium hover:underline">Sign up</button>
-            </p>
+          <div className="p-10 flex flex-col justify-center overflow-y-auto max-h-[90vh]">
+            {authMode === "signin" ? (
+              <>
+                <h2 className="text-xl font-bold text-slate-900 mb-1">Welcome back</h2>
+                <p className="text-sm text-slate-400 mb-6">Sign in to continue to SmartHire AI</p>
+                <label className="text-xs font-medium text-slate-500 mb-1 block">Email address</label>
+                <input placeholder="you@company.com" className="w-full mb-4 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500" />
+                <label className="text-xs font-medium text-slate-500 mb-1 block">Password</label>
+                <input type="password" placeholder="••••••••••" className="w-full mb-2 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500" />
+                <div className="flex justify-end mb-6">
+                  <button onClick={() => showToast("Password reset link sent to your email")} className="text-xs text-blue-600 font-medium hover:underline">Forgot password?</button>
+                </div>
+                <p className="text-xs font-medium text-slate-500 mb-2">Continue as</p>
+                <div className="grid grid-cols-3 gap-2 mb-2">
+                  <button onClick={() => login("candidate")} className="rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50 transition-colors py-2.5 text-xs font-semibold text-slate-700 flex flex-col items-center gap-1">
+                    <Users size={16} className="text-blue-600" /> Candidate
+                  </button>
+                  <button onClick={() => login("recruiter")} className="rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50 transition-colors py-2.5 text-xs font-semibold text-slate-700 flex flex-col items-center gap-1">
+                    <Briefcase size={16} className="text-blue-600" /> Recruiter
+                  </button>
+                  <button onClick={() => login("admin")} className="rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50 transition-colors py-2.5 text-xs font-semibold text-slate-700 flex flex-col items-center gap-1">
+                    <Shield size={16} className="text-blue-600" /> Admin
+                  </button>
+                </div>
+                <p className="text-xs text-slate-400 text-center mt-4">
+                  Don't have an account?{" "}
+                  <button onClick={() => setAuthMode("signup")} className="text-blue-600 font-medium hover:underline">Sign up</button>
+                </p>
+              </>
+            ) : (
+              <>
+                <h2 className="text-xl font-bold text-slate-900 mb-1">Create your account</h2>
+                <p className="text-sm text-slate-400 mb-5">Join SmartHire AI in less than a minute</p>
+
+                <p className="text-xs font-medium text-slate-500 mb-2">I am a…</p>
+                <div className="grid grid-cols-2 gap-2 mb-4">
+                  <button
+                    type="button"
+                    onClick={() => setSignupData((d) => ({ ...d, role: "candidate" }))}
+                    className={`rounded-xl border py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${signupData.role === "candidate" ? "border-blue-500 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-700 hover:border-blue-400"}`}
+                  >
+                    <Users size={16} /> Candidate
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSignupData((d) => ({ ...d, role: "recruiter" }))}
+                    className={`rounded-xl border py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${signupData.role === "recruiter" ? "border-blue-500 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-700 hover:border-blue-400"}`}
+                  >
+                    <Briefcase size={16} /> Recruiter
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 mb-3">
+                  <div>
+                    <label className="text-xs font-medium text-slate-500 mb-1 block">First name</label>
+                    <input value={signupData.firstName} onChange={(e) => setSignupData((d) => ({ ...d, firstName: e.target.value }))} placeholder="Youssef" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-slate-500 mb-1 block">Last name</label>
+                    <input value={signupData.lastName} onChange={(e) => setSignupData((d) => ({ ...d, lastName: e.target.value }))} placeholder="Ahmed" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500" />
+                  </div>
+                </div>
+
+                <label className="text-xs font-medium text-slate-500 mb-1 block">Email address</label>
+                <input value={signupData.email} onChange={(e) => setSignupData((d) => ({ ...d, email: e.target.value }))} placeholder="you@company.com" className="w-full mb-3 px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500" />
+
+                <div className="grid grid-cols-2 gap-2 mb-3">
+                  <div>
+                    <label className="text-xs font-medium text-slate-500 mb-1 block">Phone</label>
+                    <input value={signupData.phone} onChange={(e) => setSignupData((d) => ({ ...d, phone: e.target.value }))} placeholder="+216 ..." className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-slate-500 mb-1 block">Location</label>
+                    <input value={signupData.location} onChange={(e) => setSignupData((d) => ({ ...d, location: e.target.value }))} placeholder="Tunis, TN" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500" />
+                  </div>
+                </div>
+
+                {signupData.role === "recruiter" ? (
+                  <div className="grid grid-cols-2 gap-2 mb-3">
+                    <div>
+                      <label className="text-xs font-medium text-slate-500 mb-1 block">Company</label>
+                      <input value={signupData.company} onChange={(e) => setSignupData((d) => ({ ...d, company: e.target.value }))} placeholder="Acme Inc." className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500" />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-slate-500 mb-1 block">Job title</label>
+                      <input value={signupData.jobTitle} onChange={(e) => setSignupData((d) => ({ ...d, jobTitle: e.target.value }))} placeholder="HR Manager" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500" />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mb-3">
+                    <label className="text-xs font-medium text-slate-500 mb-1 block">Current / desired job title</label>
+                    <input value={signupData.jobTitle} onChange={(e) => setSignupData((d) => ({ ...d, jobTitle: e.target.value }))} placeholder="Frontend Developer" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500" />
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2 mb-3">
+                  <div>
+                    <label className="text-xs font-medium text-slate-500 mb-1 block">Password</label>
+                    <input type="password" value={signupData.password} onChange={(e) => setSignupData((d) => ({ ...d, password: e.target.value }))} placeholder="At least 6 chars" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-slate-500 mb-1 block">Confirm password</label>
+                    <input type="password" value={signupData.confirmPassword} onChange={(e) => setSignupData((d) => ({ ...d, confirmPassword: e.target.value }))} placeholder="Repeat password" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500" />
+                  </div>
+                </div>
+
+                <label className="flex items-start gap-2 text-xs text-slate-500 mb-4 cursor-pointer">
+                  <input type="checkbox" checked={signupData.agree} onChange={(e) => setSignupData((d) => ({ ...d, agree: e.target.checked }))} className="mt-0.5" />
+                  <span>I agree to the <span className="text-blue-600 font-medium">Terms of Service</span> and <span className="text-blue-600 font-medium">Privacy Policy</span>.</span>
+                </label>
+
+                <button onClick={submitSignup} className="w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2.5 transition-colors">
+                  Create account
+                </button>
+
+                <p className="text-xs text-slate-400 text-center mt-4">
+                  Already have an account?{" "}
+                  <button onClick={() => setAuthMode("signin")} className="text-blue-600 font-medium hover:underline">Sign in</button>
+                </p>
+              </>
+            )}
           </div>
+
         </div>
       </div>
     );
